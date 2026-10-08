@@ -1,11 +1,37 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { StaffUsersPage } from "./StaffUsersPage";
 
 const mockGet = vi.fn();
+const mockPost = vi.fn();
 vi.mock("../lib/apiClient", () => ({
-  apiClient: { get: (url: string, config?: unknown) => mockGet(url, config) },
+  apiClient: {
+    get: (url: string, config?: unknown) => mockGet(url, config),
+    post: (url: string, body?: unknown) => mockPost(url, body),
+  },
 }));
+
+const mockUseAuth = vi.fn();
+vi.mock("../lib/authContext", () => ({
+  useAuth: () => mockUseAuth(),
+}));
+
+function currentStaff(overrides: Record<string, unknown> = {}) {
+  return {
+    user: { id: "staff-1", name: "Staff Logueado", email: "staff@test.com", rol: "staff" },
+    login: vi.fn(),
+    logout: vi.fn(),
+    loading: false,
+    ...overrides,
+  };
+}
+
+function axiosError(status: number, detail?: string) {
+  return Object.assign(new Error("request failed"), {
+    isAxiosError: true,
+    response: { status, data: detail ? { detail } : {} },
+  });
+}
 
 function userRow(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -32,6 +58,9 @@ function lastParams() {
 describe("StaffUsersPage", () => {
   beforeEach(() => {
     mockGet.mockReset();
+    mockPost.mockReset();
+    mockUseAuth.mockReset();
+    mockUseAuth.mockReturnValue(currentStaff());
   });
 
   it("carga el listado y muestra filas y total", async () => {
@@ -162,5 +191,123 @@ describe("StaffUsersPage", () => {
     expect(await screen.findByText("Beto Gomez")).toBeInTheDocument();
     expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /cargar más/i })).not.toBeInTheDocument();
+  });
+
+  describe("suspensión de cuentas", () => {
+    async function openModalFor(name: string) {
+      await screen.findByText(name);
+      const row = screen.getByText(name).closest("tr") as HTMLElement;
+      fireEvent.click(within(row).getByRole("button", { name: "Suspender" }));
+      return screen.getByRole("dialog");
+    }
+
+    it("muestra Suspender solo para usuarios activos no-staff", async () => {
+      mockGet.mockResolvedValue({
+        data: page([
+          userRow("1", { name: "Activo User", role: "user", status: "active" }),
+          userRow("2", { name: "Staff Activo", role: "staff", status: "active" }),
+          userRow("3", { name: "Ya Suspendido", role: "user", status: "suspended" }),
+        ]),
+      });
+
+      render(<StaffUsersPage />);
+      await screen.findByText("Activo User");
+
+      expect(screen.getAllByRole("button", { name: "Suspender" })).toHaveLength(1);
+      expect(screen.getByText("Activo User").closest("tr")).toContainElement(
+        screen.getByRole("button", { name: "Suspender" })
+      );
+    });
+
+    it("no permite suspender al propio staff logueado", async () => {
+      mockUseAuth.mockReturnValue(
+        currentStaff({
+          user: { id: "1", name: "Yo Mismo", email: "yo@test.com", rol: "staff" },
+        })
+      );
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Yo Mismo", role: "user", status: "active" })]),
+      });
+
+      render(<StaffUsersPage />);
+      await screen.findByText("Yo Mismo");
+
+      expect(screen.queryByRole("button", { name: "Suspender" })).not.toBeInTheDocument();
+    });
+
+    it("no llama a la API si el motivo está vacío o son solo espacios", async () => {
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Ana Perez", status: "active" })]),
+      });
+
+      render(<StaffUsersPage />);
+      const dialog = await openModalFor("Ana Perez");
+
+      fireEvent.change(within(dialog).getByRole("textbox"), {
+        target: { value: "   " },
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar suspensión" }));
+
+      expect(await within(dialog).findByText("El motivo es obligatorio.")).toBeInTheDocument();
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it("suspende: envía el motivo y actualiza la fila", async () => {
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Ana Perez", status: "active" })]),
+      });
+      mockPost.mockResolvedValue({ data: {} });
+
+      render(<StaffUsersPage />);
+      const dialog = await openModalFor("Ana Perez");
+
+      fireEvent.change(within(dialog).getByRole("textbox"), {
+        target: { value: "  Spam reiterado  " },
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar suspensión" }));
+
+      await waitFor(() =>
+        expect(mockPost).toHaveBeenCalledWith("/admin/users/1/suspend", {
+          reason: "Spam reiterado",
+        })
+      );
+      expect(await screen.findByText("La cuenta de Ana Perez quedó suspendida.")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Suspendido")).toBeInTheDocument();
+    });
+
+    it("muestra el error del backend al fallar con 403", async () => {
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Ana Perez", status: "active" })]),
+      });
+      mockPost.mockRejectedValue(axiosError(403));
+
+      render(<StaffUsersPage />);
+      const dialog = await openModalFor("Ana Perez");
+
+      fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "motivo" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar suspensión" }));
+
+      expect(
+        await within(dialog).findByText("No tenés permiso para suspender cuentas.")
+      ).toBeInTheDocument();
+    });
+
+    it("muestra el detalle cuando la cuenta ya estaba suspendida (409)", async () => {
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Ana Perez", status: "active" })]),
+      });
+      mockPost.mockRejectedValue(axiosError(409, "La cuenta ya está suspendida."));
+
+      render(<StaffUsersPage />);
+      const dialog = await openModalFor("Ana Perez");
+
+      fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "motivo" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar suspensión" }));
+
+      expect(
+        await within(dialog).findByText("La cuenta ya está suspendida.")
+      ).toBeInTheDocument();
+    });
   });
 });
