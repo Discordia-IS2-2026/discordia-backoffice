@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { StaffHomePage } from "./StaffHomePage";
 
@@ -11,6 +12,14 @@ vi.mock("../lib/apiClient", () => ({
   apiClient: { get: vi.fn().mockResolvedValue({ data: {} }) },
 }));
 
+function renderHome() {
+  return render(
+    <MemoryRouter>
+      <StaffHomePage />
+    </MemoryRouter>
+  );
+}
+
 describe("StaffHomePage", () => {
   beforeEach(() => {
     mockUseAuth.mockReturnValue({
@@ -20,7 +29,7 @@ describe("StaffHomePage", () => {
   });
 
   it("BUG corregido: muestra el nombre del usuario, no el id crudo", async () => {
-    render(<StaffHomePage />);
+    renderHome();
 
     expect(screen.getByText(/ana perez/i)).toBeInTheDocument();
     expect(screen.queryByText("uuid-no-legible")).not.toBeInTheDocument();
@@ -28,7 +37,7 @@ describe("StaffHomePage", () => {
   });
 
   it("muestra el email junto al nombre", async () => {
-    render(<StaffHomePage />);
+    renderHome();
     expect(screen.getByText(/ana@discordia\.com/i)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/verificando|ok|denegado/i)).toBeInTheDocument());
   });
@@ -40,7 +49,7 @@ describe("StaffHomePage", () => {
       logout: logoutMock,
     });
 
-    render(<StaffHomePage />);
+    renderHome();
     screen.getByRole("button", { name: /cerrar sesión/i }).click();
 
     await waitFor(() => expect(logoutMock).toHaveBeenCalled());
