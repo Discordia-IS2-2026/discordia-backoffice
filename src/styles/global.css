@@ -227,6 +227,165 @@ button:disabled {
   line-height: 1.8;
 }
 
+/* Navegación del panel */
+.staff-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.staff-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.staff-nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #9297a2;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.staff-nav a:hover {
+  color: #f2f3f5;
+  background: #1f2229;
+}
+
+.staff-nav a.active {
+  color: #f2f3f5;
+  background: #282c34;
+}
+
+.staff-todo-list a {
+  color: #a5a8ff;
+}
+
+.staff-content-wide {
+  max-width: 1040px;
+}
+
+/* Listado de servidores */
+.staff-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.staff-card-header h2 {
+  margin: 0;
+}
+
+.staff-search {
+  width: 100%;
+  max-width: 280px;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+}
+
+.staff-search:focus {
+  outline: none;
+  border-color: #777bf0;
+}
+
+.staff-muted {
+  margin: 8px 0 0;
+  color: #858a96;
+  font-size: 0.85rem;
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.staff-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid #333742;
+  color: #858a96;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.staff-table td {
+  padding: 10px;
+  border-bottom: 1px solid #23262d;
+}
+
+.staff-table tbody tr:hover {
+  background: #1c1f26;
+}
+
+.staff-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.server-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.server-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.server-icon-fallback {
+  display: inline-grid;
+  place-items: center;
+  background: #2c2f48;
+  color: #c6c8ff;
+  font-size: 0.75rem;
+}
+
+.staff-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+  .staff-topbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .staff-topbar-left {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .staff-content {
+    padding: 16px;
+  }
+
+  .staff-search {
+    max-width: none;
+  }
+
+  .staff-card {
+    overflow-x: auto;
+  }
+}
+
 /* Pantalla de acceso denegado */
 .unauthorized-page {
   min-height: 100vh;

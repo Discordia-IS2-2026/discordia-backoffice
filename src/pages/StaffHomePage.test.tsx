@@ -1,8 +1,16 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { StaffHomePage } from "./StaffHomePage";
 
 const mockUseAuth = vi.fn();
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <StaffHomePage />
+    </MemoryRouter>
+  );
+
 vi.mock("../lib/authContext", () => ({
   useAuth: () => mockUseAuth(),
 }));
@@ -20,7 +28,7 @@ describe("StaffHomePage", () => {
   });
 
   it("BUG corregido: muestra el nombre del usuario, no el id crudo", async () => {
-    render(<StaffHomePage />);
+    renderPage();
 
     expect(screen.getByText(/ana perez/i)).toBeInTheDocument();
     expect(screen.queryByText("uuid-no-legible")).not.toBeInTheDocument();
@@ -28,7 +36,7 @@ describe("StaffHomePage", () => {
   });
 
   it("muestra el email junto al nombre", async () => {
-    render(<StaffHomePage />);
+    renderPage();
     expect(screen.getByText(/ana@discordia\.com/i)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/verificando|ok|denegado/i)).toBeInTheDocument());
   });
@@ -40,7 +48,7 @@ describe("StaffHomePage", () => {
       logout: logoutMock,
     });
 
-    render(<StaffHomePage />);
+    renderPage();
     screen.getByRole("button", { name: /cerrar sesión/i }).click();
 
     await waitFor(() => expect(logoutMock).toHaveBeenCalled());
