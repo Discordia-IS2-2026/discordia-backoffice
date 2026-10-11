@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../lib/authContext";
 import { apiClient } from "../lib/apiClient";
 
@@ -47,6 +48,15 @@ export function StaffHomePage() {
           </span>
         </section>
 
+        <section className="staff-card">
+          <h2>Herramientas</h2>
+          <ul className="staff-todo-list">
+            <li>
+              <Link to="/staff/users">Listado de usuarios con filtros</Link>
+            </li>
+          </ul>
+        </section>
+
         {/* Las pantallas de administración reales (suspender usuario,
             listado de servidores, expedientes) son historias obligatorias
             de checkpoints posteriores. Esta pantalla mínima solo garantiza
@@ -57,7 +67,6 @@ export function StaffHomePage() {
           <ul className="staff-todo-list">
             <li>Suspender / reactivar usuarios</li>
             <li>Listado de servidores de la plataforma</li>
-            <li>Listado de usuarios con filtros</li>
           </ul>
         </section>
       </main>
