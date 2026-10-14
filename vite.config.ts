@@ -2,7 +2,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // En producción el sitio se sirve desde GitHub Pages bajo /discordia-backoffice/.
+  base: mode === "production" ? "/discordia-backoffice/" : "/",
   plugins: [react()],
   test: {
     environment: "jsdom",
@@ -12,4 +14,4 @@ export default defineConfig({
       reporter: ["text", "json-summary"],
     },
   },
-});
+}));
