@@ -50,6 +50,17 @@ function suspendErrorMessage(caught: unknown): string {
   return "No se pudo suspender la cuenta.";
 }
 
+function reactivateErrorMessage(caught: unknown): string {
+  if (axios.isAxiosError(caught)) {
+    const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
+    if (detail) return detail;
+    if (caught.response?.status === 403) {
+      return "No tenés permiso para reactivar cuentas.";
+    }
+  }
+  return "No se pudo reactivar la cuenta.";
+}
+
 function filterParams(filters: Filters, cursor?: string | null): Record<string, string | number> {
   const params: Record<string, string | number> = { limit: PAGE_SIZE };
   if (filters.q) params.q = filters.q;
@@ -74,6 +85,9 @@ export function StaffUsersPage() {
   const [reason, setReason] = useState("");
   const [isSuspending, setIsSuspending] = useState(false);
   const [suspendError, setSuspendError] = useState<string | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<AdminUser | null>(null);
+  const [isReactivating, setIsReactivating] = useState(false);
+  const [reactivateError, setReactivateError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -175,6 +189,42 @@ export function StaffUsersPage() {
       setSuspendError(suspendErrorMessage(caught));
     } finally {
       setIsSuspending(false);
+    }
+  };
+
+  const openReactivate = (row: AdminUser) => {
+    setReactivateTarget(row);
+    setReactivateError(null);
+    setNotice(null);
+  };
+
+  const closeReactivate = () => {
+    if (isReactivating) return;
+    setReactivateTarget(null);
+    setReactivateError(null);
+  };
+
+  const submitReactivate = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!reactivateTarget) return;
+
+    setIsReactivating(true);
+    setReactivateError(null);
+    try {
+      await apiClient.post(`/admin/users/${reactivateTarget.id}/reactivate`);
+      setUsers((current) =>
+        current.map((row) =>
+          row.id === reactivateTarget.id
+            ? { ...row, status: "active" as const }
+            : row
+        )
+      );
+      setNotice(`La cuenta de ${reactivateTarget.name} fue reactivada.`);
+      setReactivateTarget(null);
+    } catch (caught) {
+      setReactivateError(reactivateErrorMessage(caught));
+    } finally {
+      setIsReactivating(false);
     }
   };
 
@@ -297,6 +347,14 @@ export function StaffUsersPage() {
                         >
                           Suspender
                         </button>
+                      ) : user.status === "suspended" ? (
+                        <button
+                          className="secondary-button staff-users-reactivate"
+                          onClick={() => openReactivate(user)}
+                          type="button"
+                        >
+                          Reactivar
+                        </button>
                       ) : (
                         <span className="staff-users-no-action" aria-hidden="true">
                           —
@@ -378,6 +436,50 @@ export function StaffUsersPage() {
                   type="submit"
                 >
                   {isSuspending ? "Suspendiendo..." : "Confirmar suspensión"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {reactivateTarget && (
+        <div className="staff-modal-overlay" role="presentation">
+          <div
+            aria-labelledby="reactivate-modal-title"
+            aria-modal="true"
+            className="staff-modal"
+            role="dialog"
+          >
+            <h2 id="reactivate-modal-title">Reactivar cuenta</h2>
+            <p className="staff-modal-subtitle">
+              Vas a reactivar a <strong>{reactivateTarget.name}</strong> (
+              {reactivateTarget.email}). Podrá volver a iniciar sesión y su perfil
+              será visible nuevamente.
+            </p>
+
+            <form onSubmit={submitReactivate}>
+              {reactivateError && (
+                <p className="form-error" role="alert">
+                  {reactivateError}
+                </p>
+              )}
+
+              <div className="staff-modal-actions">
+                <button
+                  className="secondary-button"
+                  disabled={isReactivating}
+                  onClick={closeReactivate}
+                  type="button"
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="primary-button"
+                  disabled={isReactivating}
+                  type="submit"
+                >
+                  {isReactivating ? "Reactivando..." : "Confirmar reactivación"}
                 </button>
               </div>
             </form>

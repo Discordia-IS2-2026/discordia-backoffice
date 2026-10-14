@@ -310,4 +310,66 @@ describe("StaffUsersPage", () => {
       ).toBeInTheDocument();
     });
   });
+
+  describe("reactivación de cuentas", () => {
+    async function openReactivateFor(name: string) {
+      await screen.findByText(name);
+      const row = screen.getByText(name).closest("tr") as HTMLElement;
+      fireEvent.click(within(row).getByRole("button", { name: "Reactivar" }));
+      return screen.getByRole("dialog");
+    }
+
+    it("muestra Reactivar solo para cuentas suspendidas", async () => {
+      mockGet.mockResolvedValue({
+        data: page([
+          userRow("1", { name: "Activo User", role: "user", status: "active" }),
+          userRow("2", { name: "Suspendida User", role: "user", status: "suspended" }),
+        ]),
+      });
+
+      render(<StaffUsersPage />);
+      await screen.findByText("Suspendida User");
+
+      expect(screen.getAllByRole("button", { name: "Reactivar" })).toHaveLength(1);
+      expect(screen.getByText("Suspendida User").closest("tr")).toContainElement(
+        screen.getByRole("button", { name: "Reactivar" })
+      );
+      expect(screen.getAllByRole("button", { name: "Suspender" })).toHaveLength(1);
+    });
+
+    it("reactiva: llama a la API y actualiza la fila sin motivo", async () => {
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Ana Perez", status: "suspended" })]),
+      });
+      mockPost.mockResolvedValue({ data: {} });
+
+      render(<StaffUsersPage />);
+      const dialog = await openReactivateFor("Ana Perez");
+
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar reactivación" }));
+
+      await waitFor(() =>
+        expect(mockPost).toHaveBeenCalledWith("/admin/users/1/reactivate", undefined)
+      );
+      expect(screen.getByText("Activo")).toBeInTheDocument();
+      expect(screen.getByText("La cuenta de Ana Perez fue reactivada.")).toBeInTheDocument();
+    });
+
+    it("muestra el detalle cuando la cuenta no estaba suspendida (409)", async () => {
+      mockGet.mockResolvedValue({
+        data: page([userRow("1", { name: "Ana Perez", status: "suspended" })]),
+      });
+      mockPost.mockRejectedValue(axiosError(409, "La cuenta no está suspendida."));
+
+      render(<StaffUsersPage />);
+      const dialog = await openReactivateFor("Ana Perez");
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar reactivación" }));
+
+      expect(
+        await within(dialog).findByText("La cuenta no está suspendida.")
+      ).toBeInTheDocument();
+    });
+  });
 });

@@ -254,8 +254,9 @@ button:disabled {
   line-height: 1.8;
 }
 
-/* Acción de suspender en el listado */
-.staff-users-suspend {
+/* Acción de suspender/reactivar en el listado */
+.staff-users-suspend,
+.staff-users-reactivate {
   min-height: 30px;
   padding: 0.35rem 0.75rem;
   font-size: 0.75rem;
