@@ -30,7 +30,7 @@ export function StaffServersPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Query vigente: si cambia mientras se carga otra página, esa respuesta se descarta.
+  // Query vigente: si cambia mientras se carga otra pagina, esa respuesta se descarta.
   const currentQuery = useRef(query);
   currentQuery.current = query;
 
@@ -39,7 +39,7 @@ export function StaffServersPage() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  // Cada busqueda nueva reinicia el listado; el AbortController descarta respuestas viejas.
+  // Cada busqueda nueva reinicia el listado. el AbortController descarta respuestas viejas.
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);

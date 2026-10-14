@@ -1,9 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { AuthProvider } from "./lib/authContext";
 import { StaffProtectedRoute } from "./routes/StaffProtectedRoute";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
 import { StaffHomePage } from "./pages/StaffHomePage";
 import { StaffServersPage } from "./pages/StaffServersPage";
+import { StaffUsersPage } from "./pages/StaffUsersPage";
 import { UnauthorizedPage } from "./pages/UnauthorizedPage";
 
 export function App() {
@@ -15,22 +16,16 @@ export function App() {
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
           <Route
-            path="/staff"
             element={
               <StaffProtectedRoute>
-                <StaffHomePage />
+                <Outlet />
               </StaffProtectedRoute>
             }
-          />
-
-          <Route
-            path="/staff/servers"
-            element={
-              <StaffProtectedRoute>
-                <StaffServersPage />
-              </StaffProtectedRoute>
-            }
-          />
+          >
+            <Route path="/staff" element={<StaffHomePage />} />
+            <Route path="/staff/users" element={<StaffUsersPage />} />
+            <Route path="/staff/servers" element={<StaffServersPage />} />
+          </Route>
 
           <Route path="*" element={<Navigate to="/staff" replace />} />
         </Routes>

@@ -42,10 +42,12 @@ export function StaffHomePage() {
         <h2>Herramientas</h2>
         <ul className="staff-todo-list">
           <li>
+            <Link to="/staff/users">Listado de usuarios con filtros</Link>
+          </li>
+          <li>
             <Link to="/staff/servers">Listado de servidores de la plataforma</Link>
           </li>
           <li>Suspender / reactivar usuarios (próximamente)</li>
-          <li>Listado de usuarios con filtros (próximamente)</li>
         </ul>
       </section>
     </StaffLayout>

@@ -1,6 +1,7 @@
 :root {
   color: #f2f3f5;
   background: #0d0f13;
+  color-scheme: dark;
   font-family:
     Inter,
     ui-sans-serif,
@@ -219,6 +220,25 @@ button:disabled {
   background: #858a96;
 }
 
+.staff-role {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.staff-role-staff {
+  background: rgba(88, 101, 242, 0.15);
+  color: #5865f2;
+}
+
+.staff-role-user {
+  background: rgba(146, 151, 162, 0.15);
+  color: #9297a2;
+}
+
 .staff-todo-list {
   margin: 0;
   padding-left: 18px;
@@ -260,10 +280,6 @@ button:disabled {
 
 .staff-todo-list a {
   color: #a5a8ff;
-}
-
-.staff-content-wide {
-  max-width: 1040px;
 }
 
 /* Listado de servidores */
@@ -404,4 +420,102 @@ button:disabled {
   color: #9297a2;
   max-width: 340px;
   margin: 0 auto 20px;
+}
+
+/* Listado de usuarios con filtros */
+.staff-content-wide {
+  max-width: 940px;
+}
+
+.staff-users-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.staff-users-toolbar label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: #9297a2;
+}
+
+.staff-users-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.staff-users-toolbar input,
+.staff-users-toolbar select {
+  width: 100%;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+  font: inherit;
+}
+
+.staff-users-toolbar input:focus,
+.staff-users-toolbar select:focus {
+  outline: none;
+  border-color: #777bf0;
+}
+
+.staff-users-toolbar select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 2.1rem;
+  background-color: #111318;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239297a2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.85rem;
+}
+
+.staff-users-submit {
+  width: auto;
+}
+
+.staff-users-meta {
+  margin: 0 0 12px;
+  color: #9297a2;
+  font-size: 0.8rem;
+}
+
+.staff-users-empty {
+  margin: 8px 0 0;
+  color: #9297a2;
+  font-size: 0.85rem;
+}
+
+.staff-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.staff-users-table th,
+.staff-users-table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #24272f;
+}
+
+.staff-users-table th {
+  color: #9297a2;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.staff-users-table td:first-child {
+  font-weight: 600;
+}
+
+.staff-users-load-more {
+  margin-top: 14px;
 }
