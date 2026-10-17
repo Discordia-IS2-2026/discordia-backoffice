@@ -31,7 +31,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" });
 function errorMessage(caught: unknown): string {
   if (axios.isAxiosError(caught)) {
     if (caught.response?.status === 403) {
-      return "No tenés permiso para ver el listado de usuarios.";
+      return "No tienes permiso para ver el listado de usuarios.";
     }
     const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
     if (detail) return detail;
@@ -44,7 +44,7 @@ function suspendErrorMessage(caught: unknown): string {
     const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
     if (detail) return detail;
     if (caught.response?.status === 403) {
-      return "No tenés permiso para suspender cuentas.";
+      return "No tienes permiso para suspender cuentas.";
     }
   }
   return "No se pudo suspender la cuenta.";
@@ -55,7 +55,7 @@ function reactivateErrorMessage(caught: unknown): string {
     const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
     if (detail) return detail;
     if (caught.response?.status === 403) {
-      return "No tenés permiso para reactivar cuentas.";
+      return "No tienes permiso para reactivar cuentas.";
     }
   }
   return "No se pudo reactivar la cuenta.";
@@ -247,7 +247,7 @@ export function StaffUsersPage() {
             }}
           >
             <label className="staff-users-search">
-              <span>Buscar por email o nombre</span>
+              <span>Buscar por correo electrónico o nombre</span>
               <input
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="ana@discordia.com"
@@ -306,7 +306,7 @@ export function StaffUsersPage() {
               <thead>
                 <tr>
                   <th scope="col">Nombre</th>
-                  <th scope="col">Email</th>
+                  <th scope="col">Correo electrónico</th>
                   <th scope="col">Rol</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Registrado</th>
@@ -409,7 +409,7 @@ export function StaffUsersPage() {
                   disabled={isSuspending}
                   maxLength={500}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="Describí la violación de los términos de la plataforma"
+                  placeholder="Describe la violación de los términos de la plataforma"
                   rows={4}
                   value={reason}
                 />

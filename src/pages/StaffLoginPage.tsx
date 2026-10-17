@@ -17,7 +17,7 @@ export function StaffLoginPage() {
       await login(form.get("email") as string, form.get("password") as string);
       navigate("/staff");
     } catch {
-      setError("Email o contraseña incorrectos");
+      setError("Correo electrónico o contraseña incorrectos");
     } finally {
       setIsSubmitting(false);
     }
@@ -31,7 +31,7 @@ export function StaffLoginPage() {
 
         <form aria-describedby={error ? "login-error" : undefined} className="stack" onSubmit={handleSubmit}>
           <label htmlFor="email">
-            Email
+            Correo electrónico
             <input autoComplete="email" id="email" name="email" required type="email" />
           </label>
           <label htmlFor="password">

@@ -159,7 +159,7 @@ describe("StaffUsersPage", () => {
     render(<StaffUsersPage />);
 
     expect(
-      await screen.findByText("No tenés permiso para ver el listado de usuarios.")
+      await screen.findByText("No tienes permiso para ver el listado de usuarios.")
     ).toBeInTheDocument();
   });
 
@@ -289,7 +289,7 @@ describe("StaffUsersPage", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar suspensión" }));
 
       expect(
-        await within(dialog).findByText("No tenés permiso para suspender cuentas.")
+        await within(dialog).findByText("No tienes permiso para suspender cuentas.")
       ).toBeInTheDocument();
     });
 
