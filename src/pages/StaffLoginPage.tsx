@@ -26,8 +26,8 @@ export function StaffLoginPage() {
   return (
     <div className="staff-login-page">
       <div className="staff-login-card">
-        <h1>Discordia — Panel de staff</h1>
-        <p className="field-help">Acceso exclusivo para cuentas con rol staff.</p>
+        <h1>Discordia — Panel de moderación</h1>
+        <p className="field-help">Acceso exclusivo para cuentas con rol de moderador.</p>
 
         <form aria-describedby={error ? "login-error" : undefined} className="stack" onSubmit={handleSubmit}>
           <label htmlFor="email">

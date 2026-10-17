@@ -23,9 +23,9 @@ export function StaffHomePage() {
   return (
     <div className="staff-shell">
       <header className="staff-topbar">
-        <h1>Discordia — Panel de staff</h1>
+        <h1>Discordia — Panel de moderación</h1>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span className="staff-badge">⚑ staff</span>
+          <span className="staff-badge">⚑ Moderador</span>
           <button className="secondary-button" onClick={logout} type="button">
             Cerrar sesión
           </button>

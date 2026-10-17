@@ -136,7 +136,7 @@ describe("StaffUsersPage", () => {
     expect(screen.getByText("Suspendido")).toBeInTheDocument();
   });
 
-  it("muestra el rol de cada usuario (Staff o Usuario)", async () => {
+  it("muestra el rol de cada usuario (Moderador o Usuario)", async () => {
     mockGet.mockResolvedValue({
       data: page([
         userRow("1", { name: "Ana Perez", role: "staff" }),
@@ -146,7 +146,7 @@ describe("StaffUsersPage", () => {
 
     render(<StaffUsersPage />);
 
-    expect(await screen.findByText("Staff")).toBeInTheDocument();
+    expect(await screen.findByText("Moderador")).toBeInTheDocument();
     expect(screen.getByText("Usuario")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Rol" })).toBeInTheDocument();
   });
@@ -201,7 +201,7 @@ describe("StaffUsersPage", () => {
       return screen.getByRole("dialog");
     }
 
-    it("muestra Suspender solo para usuarios activos no-staff", async () => {
+    it("muestra Suspender solo para usuarios activos no moderadores", async () => {
       mockGet.mockResolvedValue({
         data: page([
           userRow("1", { name: "Activo User", role: "user", status: "active" }),
@@ -219,7 +219,7 @@ describe("StaffUsersPage", () => {
       );
     });
 
-    it("no permite suspender al propio staff logueado", async () => {
+    it("no permite suspender al propio moderador logueado", async () => {
       mockUseAuth.mockReturnValue(
         currentStaff({
           user: { id: "1", name: "Yo Mismo", email: "yo@test.com", rol: "staff" },

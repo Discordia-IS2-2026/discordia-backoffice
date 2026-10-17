@@ -231,8 +231,8 @@ export function StaffUsersPage() {
   return (
     <div className="staff-shell">
       <header className="staff-topbar">
-        <h1>Discordia — Panel de staff</h1>
-        <span className="staff-badge">⚑ staff</span>
+        <h1>Discordia — Panel de moderación</h1>
+        <span className="staff-badge">⚑ Moderador</span>
       </header>
 
       <main className="staff-content staff-content-wide">
@@ -324,7 +324,7 @@ export function StaffUsersPage() {
                           user.role === "staff" ? "staff-role-staff" : "staff-role-user"
                         }`}
                       >
-                        {user.role === "staff" ? "Staff" : "Usuario"}
+                        {user.role === "staff" ? "Moderador" : "Usuario"}
                       </span>
                     </td>
                     <td>

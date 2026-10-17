@@ -5,8 +5,8 @@ export function UnauthorizedPage() {
 
   return (
     <div className="unauthorized-page">
-      <h1>Sin permisos de staff</h1>
-      <p>Tu cuenta no tiene el rol necesario para entrar al panel de staff.</p>
+      <h1>Sin permisos de moderador</h1>
+      <p>Tu cuenta no tiene el rol necesario para entrar al panel de moderación.</p>
       <button className="secondary-button" onClick={logout} type="button">
         Volver a iniciar sesión
       </button>
