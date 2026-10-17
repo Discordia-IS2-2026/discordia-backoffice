@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
 
+import { StaffLayout } from "../components/StaffLayout";
 import { apiClient } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
 
@@ -229,13 +230,7 @@ export function StaffUsersPage() {
   };
 
   return (
-    <div className="staff-shell">
-      <header className="staff-topbar">
-        <h1>Discordia — Panel de moderación</h1>
-        <span className="staff-badge">⚑ Moderador</span>
-      </header>
-
-      <main className="staff-content staff-content-wide">
+    <StaffLayout wide>
         <section className="staff-card">
           <h2>Usuarios de la plataforma</h2>
 
@@ -384,7 +379,6 @@ export function StaffUsersPage() {
             </button>
           )}
         </section>
-      </main>
 
       {suspendTarget && (
         <div className="staff-modal-overlay" role="presentation">
@@ -486,6 +480,6 @@ export function StaffUsersPage() {
           </div>
         </div>
       )}
-    </div>
+    </StaffLayout>
   );
 }

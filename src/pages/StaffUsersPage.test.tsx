@@ -1,6 +1,11 @@
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { StaffUsersPage } from "./StaffUsersPage";
+
+// La pantalla usa StaffLayout, que tiene links de navegación y necesita un router.
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
