@@ -18,7 +18,7 @@ function renderStaffRoute() {
           path="/staff"
           element={
             <StaffProtectedRoute>
-              <p>panel de staff</p>
+              <p>panel de moderación</p>
             </StaffProtectedRoute>
           }
         />
@@ -35,17 +35,17 @@ describe("StaffProtectedRoute", () => {
     expect(screen.getByText("pantalla de login")).toBeInTheDocument();
   });
 
-  it("redirige a /unauthorized si el usuario no tiene rol staff", () => {
+  it("redirige a /unauthorized si el usuario no tiene rol de moderador", () => {
     mockUseAuth.mockReturnValue({ user: { id: "1", rol: "user" }, loading: false });
     renderStaffRoute();
 
     expect(screen.getByText("sin permisos")).toBeInTheDocument();
   });
 
-  it("muestra el panel si el usuario tiene rol staff", () => {
+  it("muestra el panel si el usuario tiene rol de moderador", () => {
     mockUseAuth.mockReturnValue({ user: { id: "1", rol: "staff" }, loading: false });
     renderStaffRoute();
 
-    expect(screen.getByText("panel de staff")).toBeInTheDocument();
+    expect(screen.getByText("panel de moderación")).toBeInTheDocument();
   });
 });

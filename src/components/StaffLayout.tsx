@@ -9,7 +9,7 @@ export function StaffLayout({ children, wide = false }: { children: ReactNode; w
     <div className="staff-shell">
       <header className="staff-topbar">
         <div className="staff-topbar-left">
-          <h1>Discordia — Panel de staff</h1>
+          <h1>Discordia — Panel de moderación</h1>
           <nav className="staff-nav" aria-label="Secciones del panel">
             <NavLink to="/staff" end>
               Inicio
@@ -19,7 +19,7 @@ export function StaffLayout({ children, wide = false }: { children: ReactNode; w
           </nav>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span className="staff-badge">⚑ staff</span>
+          <span className="staff-badge">⚑ Moderador</span>
           <button className="secondary-button" onClick={logout} type="button">
             Cerrar sesión
           </button>
