@@ -618,3 +618,59 @@ button:disabled {
 .staff-users-load-more {
   margin-top: 14px;
 }
+
+/* Servidores: filtros, acciones e historial de suspensiones */
+.staff-card-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.staff-select {
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+}
+
+.staff-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.staff-modal-wide {
+  max-width: 560px;
+}
+
+.staff-history {
+  display: grid;
+  gap: 10px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.staff-history li {
+  padding: 10px 12px;
+  border: 1px solid #333742;
+  border-radius: 8px;
+  background: #111318;
+}
+
+.staff-history-reason {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.staff-history-meta {
+  margin: 0;
+  color: #9297a2;
+  font-size: 0.75rem;
+}
