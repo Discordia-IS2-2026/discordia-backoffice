@@ -45,7 +45,7 @@ export function StaffHomePage() {
             <Link to="/staff/users">Usuarios: listado, suspensión y reactivación</Link>
           </li>
           <li>
-            <Link to="/staff/servers">Listado de servidores de la plataforma</Link>
+            <Link to="/staff/servers">Servidores: listado, suspensión y reactivación</Link>
           </li>
         </ul>
       </section>
