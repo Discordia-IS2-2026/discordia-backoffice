@@ -12,7 +12,9 @@ const mockList = vi.fn();
 const mockSuspend = vi.fn();
 const mockReactivate = vi.fn();
 const mockHistory = vi.fn();
+const mockDelete = vi.fn();
 vi.mock("../lib/staffServersApi", () => ({
+  deleteStaffServer: (...args: unknown[]) => mockDelete(...args),
   listStaffServers: (...args: unknown[]) => mockList(...args),
   suspendStaffServer: (...args: unknown[]) => mockSuspend(...args),
   reactivateStaffServer: (...args: unknown[]) => mockReactivate(...args),
@@ -62,6 +64,7 @@ describe("StaffServersPage", () => {
     mockSuspend.mockReset();
     mockReactivate.mockReset();
     mockHistory.mockReset();
+    mockDelete.mockReset();
   });
 
   it("CA1: lista los servidores con nombre, cantidad de miembros y fecha de creación", async () => {
@@ -302,6 +305,102 @@ describe("StaffServersPage", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Historial de Servidor 1" }));
 
       expect(await screen.findByText(/nunca fue suspendido/i)).toBeInTheDocument();
+    });
+  });
+  describe("eliminar servidor", () => {
+    const openDeleteModal = async (name = "Servidor 1") => {
+      fireEvent.click(await screen.findByRole("button", { name: `Eliminar ${name}` }));
+      return screen.getByRole("dialog", { name: "Eliminar servidor" });
+    };
+    const fill = (dialog: HTMLElement, reason: string, confirmation: string) => {
+      fireEvent.change(within(dialog).getByLabelText("Motivo de la eliminación"), {
+        target: { value: reason },
+      });
+      fireEvent.change(within(dialog).getByLabelText(/para confirmar/), {
+        target: { value: confirmation },
+      });
+    };
+
+    it("CA1: confirma con motivo y nombre exacto, borra y saca la fila", async () => {
+      mockList.mockResolvedValue({ data: [server(1), server(2)], nextCursor: null });
+      mockDelete.mockResolvedValue(undefined);
+      renderPage();
+
+      const dialog = await openDeleteModal();
+      expect(within(dialog).getByText(/permanente/)).toBeInTheDocument();
+      const submit = within(dialog).getByRole("button", { name: "Eliminar para siempre" });
+
+      // El botón queda deshabilitado hasta escribir el nombre exacto.
+      fill(dialog, "Incumple los términos", "servidor 1");
+      expect(submit).toBeDisabled();
+      fill(dialog, "  Incumple los términos  ", "Servidor 1");
+      expect(submit).toBeEnabled();
+      fireEvent.click(submit);
+
+      await waitFor(() =>
+        expect(mockDelete).toHaveBeenCalledWith("id-1", "Incumple los términos", "Servidor 1")
+      );
+      expect(
+        await screen.findByText("El servidor Servidor 1 fue eliminado permanentemente.")
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByText("Servidor 1")).not.toBeInTheDocument();
+      expect(screen.getByText("Servidor 2")).toBeInTheDocument();
+    });
+
+    it("el motivo es obligatorio y no se llama al backend", async () => {
+      mockList.mockResolvedValue({ data: [server(1)], nextCursor: null });
+      renderPage();
+
+      const dialog = await openDeleteModal();
+      fill(dialog, "   ", "Servidor 1");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar para siempre" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "El motivo es obligatorio."
+      );
+      expect(mockDelete).not.toHaveBeenCalled();
+    });
+
+    it("también se puede eliminar un servidor suspendido", async () => {
+      mockList.mockResolvedValue({ data: [suspended(1)], nextCursor: null });
+      mockDelete.mockResolvedValue(undefined);
+      renderPage();
+
+      const dialog = await openDeleteModal();
+      fill(dialog, "Denuncia confirmada", "Servidor 1");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar para siempre" }));
+
+      await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("id-1", "Denuncia confirmada", "Servidor 1"));
+      expect(await screen.findByText(/fue eliminado permanentemente/)).toBeInTheDocument();
+    });
+
+    it("CA2: un 403 del backend se muestra y la fila se queda", async () => {
+      mockList.mockResolvedValue({ data: [server(1)], nextCursor: null });
+      mockDelete.mockRejectedValue(axiosError(403, "staff role required"));
+      renderPage();
+
+      const dialog = await openDeleteModal();
+      fill(dialog, "spam", "Servidor 1");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar para siempre" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "No tenés permiso para realizar esta acción."
+      );
+      expect(screen.getAllByText("Servidor 1").length).toBeGreaterThan(0);
+    });
+
+    it("un 404 (ya lo borró otro staff) avisa y saca la fila", async () => {
+      mockList.mockResolvedValue({ data: [server(1)], nextCursor: null });
+      mockDelete.mockRejectedValue(axiosError(404, "server not found"));
+      renderPage();
+
+      const dialog = await openDeleteModal();
+      fill(dialog, "spam", "Servidor 1");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar para siempre" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("El servidor ya no existe.");
+      expect(screen.queryByRole("row", { name: /Servidor 1/ })).not.toBeInTheDocument();
     });
   });
 });

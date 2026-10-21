@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import axios from "axios";
 import { StaffLayout } from "../components/StaffLayout";
 import {
+  deleteStaffServer,
   listStaffServers,
   listStaffServerSuspensions,
   reactivateStaffServer,
@@ -34,6 +35,9 @@ function actionErrorMessage(caught: unknown, fallback: string): string {
     const status = caught.response?.status;
     if (status === 403) return "No tenés permiso para realizar esta acción.";
     if (status === 404) return "El servidor ya no existe.";
+    if (status === 400 && caught.response?.data?.detail?.startsWith("confirmationName")) {
+      return "El nombre no coincide con el del servidor.";
+    }
     if (status === 409) {
       return caught.response?.data?.detail === "server is already suspended"
         ? "El servidor ya estaba suspendido."
@@ -173,6 +177,8 @@ export function StaffServersPage() {
   const [reason, setReason] = useState("");
   const [reactivateTarget, setReactivateTarget] = useState<StaffServer | null>(null);
   const [historyTarget, setHistoryTarget] = useState<StaffServer | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StaffServer | null>(null);
+  const [confirmationName, setConfirmationName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -248,12 +254,26 @@ export function StaffServersPage() {
     setNotice(null);
   }
 
+  function openDelete(server: StaffServer) {
+    setDeleteTarget(server);
+    setReason("");
+    setConfirmationName("");
+    setActionError(null);
+    setNotice(null);
+  }
+
   function closeModals() {
     if (submitting) return;
     setSuspendTarget(null);
     setReactivateTarget(null);
+    setDeleteTarget(null);
     setReason("");
+    setConfirmationName("");
     setActionError(null);
+  }
+
+  function removeServer(serverId: string) {
+    setServers((rows) => rows.filter((row) => row.id !== serverId));
   }
 
   async function submitSuspend(event: FormEvent) {
@@ -289,6 +309,39 @@ export function StaffServersPage() {
       setReactivateTarget(null);
     } catch (caught) {
       setActionError(actionErrorMessage(caught, "No se pudo reactivar el servidor."));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitDelete(event: FormEvent) {
+    event.preventDefault();
+    if (!deleteTarget) return;
+    const trimmed = reason.trim();
+    if (!trimmed) {
+      setActionError("El motivo es obligatorio.");
+      return;
+    }
+    // El backend vuelve a comparar el nombre; acá solo se evita el request inútil.
+    if (confirmationName !== deleteTarget.name) {
+      setActionError("El nombre no coincide con el del servidor.");
+      return;
+    }
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      await deleteStaffServer(deleteTarget.id, trimmed, confirmationName);
+      // 204 sin cuerpo: la fila se saca porque el servidor ya no existe.
+      removeServer(deleteTarget.id);
+      setNotice(`El servidor ${deleteTarget.name} fue eliminado permanentemente.`);
+      setDeleteTarget(null);
+      setReason("");
+      setConfirmationName("");
+    } catch (caught) {
+      if (axios.isAxiosError(caught) && caught.response?.status === 404) {
+        removeServer(deleteTarget.id);
+      }
+      setActionError(actionErrorMessage(caught, "No se pudo eliminar el servidor."));
     } finally {
       setSubmitting(false);
     }
@@ -398,6 +451,14 @@ export function StaffServersPage() {
                           aria-label={`Historial de ${server.name}`}
                         >
                           Historial
+                        </button>
+                        <button
+                          className="danger-button"
+                          onClick={() => openDelete(server)}
+                          type="button"
+                          aria-label={`Eliminar ${server.name}`}
+                        >
+                          Eliminar
                         </button>
                       </span>
                     </td>
@@ -514,6 +575,76 @@ export function StaffServersPage() {
                 </button>
                 <button className="primary-button" disabled={submitting} type="submit">
                   {submitting ? "Reactivando..." : "Confirmar reactivación"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="staff-modal-overlay" role="presentation">
+          <div
+            aria-labelledby="delete-server-modal-title"
+            aria-modal="true"
+            className="staff-modal"
+            role="dialog"
+          >
+            <h2 id="delete-server-modal-title">Eliminar servidor</h2>
+            <p className="staff-modal-subtitle">
+              Vas a eliminar <strong>{deleteTarget.name}</strong> ({deleteTarget.memberCount}{" "}
+              {deleteTarget.memberCount === 1 ? "miembro" : "miembros"}) de forma{" "}
+              <strong>permanente</strong>: se borran el servidor, sus canales, mensajes y roles, y
+              no se puede deshacer. Si solo hay que investigarlo, suspendelo.
+            </p>
+
+            <form onSubmit={submitDelete}>
+              <label className="staff-modal-field">
+                <span>Motivo de la eliminación</span>
+                <textarea
+                  autoFocus
+                  disabled={submitting}
+                  maxLength={REASON_MAX_LENGTH}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Qué término de la plataforma incumple"
+                  rows={3}
+                  value={reason}
+                />
+              </label>
+              <label className="staff-modal-field">
+                <span>
+                  Escribí <strong>{deleteTarget.name}</strong> para confirmar
+                </span>
+                <input
+                  autoComplete="off"
+                  disabled={submitting}
+                  maxLength={100}
+                  onChange={(e) => setConfirmationName(e.target.value)}
+                  value={confirmationName}
+                />
+              </label>
+
+              {actionError && (
+                <p className="form-error" role="alert">
+                  {actionError}
+                </p>
+              )}
+
+              <div className="staff-modal-actions">
+                <button
+                  className="secondary-button"
+                  disabled={submitting}
+                  onClick={closeModals}
+                  type="button"
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="danger-button"
+                  disabled={submitting || confirmationName !== deleteTarget.name}
+                  type="submit"
+                >
+                  {submitting ? "Eliminando..." : "Eliminar para siempre"}
                 </button>
               </div>
             </form>

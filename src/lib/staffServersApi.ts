@@ -66,6 +66,17 @@ export async function reactivateStaffServer(serverId: string): Promise<StaffServ
   return data;
 }
 
+// Borrado permanente: el backend exige el motivo y el nombre exacto, y responde 204.
+export async function deleteStaffServer(
+  serverId: string,
+  reason: string,
+  confirmationName: string
+): Promise<void> {
+  await apiClient.delete(`/staff/servers/${encodeURIComponent(serverId)}`, {
+    data: { reason, confirmationName },
+  });
+}
+
 export async function listStaffServerSuspensions(
   serverId: string,
   signal?: AbortSignal
