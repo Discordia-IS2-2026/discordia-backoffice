@@ -1,0 +1,676 @@
+:root {
+  color: #f2f3f5;
+  background: #0d0f13;
+  color-scheme: dark;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Layout general de cualquier pantalla del backoffice */
+.staff-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.staff-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px;
+  border-bottom: 1px solid #1f2229;
+  background: #101318;
+}
+
+.staff-topbar h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.staff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2c2f48;
+  color: #c6c8ff;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.staff-content {
+  flex: 1;
+  padding: 32px;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Login centrado, tarjeta oscura -- mismo patron que LoginPage de discordia-web */
+.staff-login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.staff-login-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px;
+  border-radius: 12px;
+  background: #171a20;
+  border: 1px solid #333742;
+}
+
+.staff-login-card h1 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+
+.staff-login-card .field-help {
+  margin: 0 0 20px;
+  color: #858a96;
+  font-size: 0.78rem;
+}
+
+.stack {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+}
+
+.stack label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: #9297a2;
+}
+
+.stack input {
+  width: 100%;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+}
+
+.stack input:focus {
+  outline: none;
+  border-color: #777bf0;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  width: 100%;
+  border-radius: 0.4rem;
+  padding: 0.65rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: white;
+  background: #6266e8;
+  box-shadow: 0 8px 20px rgb(61 65 183 / 22%);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #7477ef;
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 0.4rem;
+  padding: 0.65rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #d5d7dc;
+  background: #282c34;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #333842;
+}
+
+.form-error {
+  display: block;
+  margin: 9px 0 0;
+  color: #f08d91;
+  font-size: 0.78rem;
+}
+
+.form-success {
+  display: block;
+  margin: 0 0 12px;
+  color: #7bd88f;
+  font-size: 0.8rem;
+}
+
+/* Tarjetas de contenido dentro del panel de staff */
+.staff-card {
+  padding: 20px;
+  border-radius: 10px;
+  background: #171a20;
+  border: 1px solid #333742;
+  margin-bottom: 16px;
+}
+
+.staff-card h2 {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}
+
+.staff-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.staff-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.staff-status-ok .staff-status-dot {
+  background: #23a55a;
+}
+
+.staff-status-fail .staff-status-dot {
+  background: #da373c;
+}
+
+.staff-status-pending .staff-status-dot {
+  background: #858a96;
+}
+
+.staff-role {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.staff-role-staff {
+  background: rgba(88, 101, 242, 0.15);
+  color: #5865f2;
+}
+
+.staff-role-user {
+  background: rgba(146, 151, 162, 0.15);
+  color: #9297a2;
+}
+
+.staff-todo-list {
+  margin: 0;
+  padding-left: 18px;
+  color: #9297a2;
+  font-size: 0.85rem;
+  line-height: 1.8;
+}
+
+/* Navegación del panel */
+.staff-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.staff-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.staff-nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #9297a2;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.staff-nav a:hover {
+  color: #f2f3f5;
+  background: #1f2229;
+}
+
+.staff-nav a.active {
+  color: #f2f3f5;
+  background: #282c34;
+}
+
+.staff-todo-list a {
+  color: #a5a8ff;
+}
+
+/* Listado de servidores */
+.staff-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.staff-card-header h2 {
+  margin: 0;
+}
+
+.staff-search {
+  width: 100%;
+  max-width: 280px;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+}
+
+.staff-search:focus {
+  outline: none;
+  border-color: #777bf0;
+}
+
+.staff-muted {
+  margin: 8px 0 0;
+  color: #858a96;
+  font-size: 0.85rem;
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.staff-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid #333742;
+  color: #858a96;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.staff-table td {
+  padding: 10px;
+  border-bottom: 1px solid #23262d;
+}
+
+.staff-table tbody tr:hover {
+  background: #1c1f26;
+}
+
+.staff-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.server-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.server-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.server-icon-fallback {
+  display: inline-grid;
+  place-items: center;
+  background: #2c2f48;
+  color: #c6c8ff;
+  font-size: 0.75rem;
+}
+
+.staff-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+  .staff-topbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .staff-topbar-left {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .staff-content {
+    padding: 16px;
+  }
+
+  .staff-search {
+    max-width: none;
+  }
+
+  .staff-card {
+    overflow-x: auto;
+  }
+}
+
+/* Acción de suspender/reactivar en el listado */
+.staff-users-suspend,
+.staff-users-reactivate {
+  min-height: 30px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.staff-users-no-action {
+  color: #4e5058;
+}
+
+/* Modal de confirmación de suspensión */
+.staff-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 65%);
+  z-index: 10;
+}
+
+.staff-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border-radius: 12px;
+  background: #171a20;
+  border: 1px solid #333742;
+  text-align: left;
+}
+
+.staff-modal h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.staff-modal-subtitle {
+  margin: 0 0 16px;
+  color: #9297a2;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.staff-modal-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: #9297a2;
+}
+
+.staff-modal-field textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+  font: inherit;
+}
+
+.staff-modal-field textarea:focus {
+  outline: none;
+  border-color: #777bf0;
+}
+
+.staff-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 0.4rem;
+  padding: 0.65rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: white;
+  background: #da373c;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #e05257;
+}
+
+/* Pantalla de acceso denegado */
+.unauthorized-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.unauthorized-page h1 {
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+}
+
+.unauthorized-page p {
+  color: #9297a2;
+  max-width: 340px;
+  margin: 0 auto 20px;
+}
+
+/* Listado de usuarios con filtros */
+.staff-content-wide {
+  max-width: 940px;
+}
+
+.staff-users-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.staff-users-toolbar label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: #9297a2;
+}
+
+.staff-users-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.staff-users-toolbar input,
+.staff-users-toolbar select {
+  width: 100%;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+  font: inherit;
+}
+
+.staff-users-toolbar input:focus,
+.staff-users-toolbar select:focus {
+  outline: none;
+  border-color: #777bf0;
+}
+
+.staff-users-toolbar select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 2.1rem;
+  background-color: #111318;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239297a2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.85rem;
+}
+
+.staff-users-submit {
+  width: auto;
+}
+
+.staff-users-meta {
+  margin: 0 0 12px;
+  color: #9297a2;
+  font-size: 0.8rem;
+}
+
+.staff-users-empty {
+  margin: 8px 0 0;
+  color: #9297a2;
+  font-size: 0.85rem;
+}
+
+.staff-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.staff-users-table th,
+.staff-users-table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #24272f;
+}
+
+.staff-users-table th {
+  color: #9297a2;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.staff-users-table td:first-child {
+  font-weight: 600;
+}
+
+.staff-users-load-more {
+  margin-top: 14px;
+}
+
+/* Servidores: filtros, acciones e historial de suspensiones */
+.staff-card-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.staff-select {
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+}
+
+.staff-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.staff-modal-wide {
+  max-width: 560px;
+}
+
+.staff-history {
+  display: grid;
+  gap: 10px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.staff-history li {
+  padding: 10px 12px;
+  border: 1px solid #333742;
+  border-radius: 8px;
+  background: #111318;
+}
+
+.staff-history-reason {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.staff-history-meta {
+  margin: 0;
+  color: #9297a2;
+  font-size: 0.75rem;
+}

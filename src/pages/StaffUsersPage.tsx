@@ -1,0 +1,485 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import axios from "axios";
+
+import { StaffLayout } from "../components/StaffLayout";
+import { apiClient } from "../lib/apiClient";
+import { useAuth } from "../lib/authContext";
+
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: "active" | "suspended";
+  created_at: string;
+}
+
+interface AdminUsersPage {
+  data: AdminUser[];
+  nextCursor: string | null;
+  total: number;
+}
+
+interface Filters {
+  q: string;
+  status: string;
+}
+
+const PAGE_SIZE = 25;
+const dateFormatter = new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" });
+
+function errorMessage(caught: unknown): string {
+  if (axios.isAxiosError(caught)) {
+    if (caught.response?.status === 403) {
+      return "No tienes permiso para ver el listado de usuarios.";
+    }
+    const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
+    if (detail) return detail;
+  }
+  return "No se pudo cargar el listado de usuarios.";
+}
+
+function suspendErrorMessage(caught: unknown): string {
+  if (axios.isAxiosError(caught)) {
+    const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
+    if (detail) return detail;
+    if (caught.response?.status === 403) {
+      return "No tienes permiso para suspender cuentas.";
+    }
+  }
+  return "No se pudo suspender la cuenta.";
+}
+
+function reactivateErrorMessage(caught: unknown): string {
+  if (axios.isAxiosError(caught)) {
+    const detail = (caught.response?.data as { detail?: string } | undefined)?.detail;
+    if (detail) return detail;
+    if (caught.response?.status === 403) {
+      return "No tienes permiso para reactivar cuentas.";
+    }
+  }
+  return "No se pudo reactivar la cuenta.";
+}
+
+function filterParams(filters: Filters, cursor?: string | null): Record<string, string | number> {
+  const params: Record<string, string | number> = { limit: PAGE_SIZE };
+  if (filters.q) params.q = filters.q;
+  if (filters.status) params.status = filters.status;
+  if (cursor) params.cursor = cursor;
+  return params;
+}
+
+export function StaffUsersPage() {
+  const [searchInput, setSearchInput] = useState("");
+  const [filters, setFilters] = useState<Filters>({ q: "", status: "" });
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+
+  const { user: currentStaff } = useAuth();
+  const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
+  const [reason, setReason] = useState("");
+  const [isSuspending, setIsSuspending] = useState(false);
+  const [suspendError, setSuspendError] = useState<string | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<AdminUser | null>(null);
+  const [isReactivating, setIsReactivating] = useState(false);
+  const [reactivateError, setReactivateError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setIsLoading(true);
+    setError(null);
+    setLoadMoreError(null);
+
+    apiClient
+      .get<AdminUsersPage>("/admin/users", {
+        params: filterParams(filters),
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        setUsers(data.data);
+        setNextCursor(data.nextCursor);
+        setTotal(data.total);
+      })
+      .catch((caught) => {
+        if (controller.signal.aborted) return;
+        setUsers([]);
+        setNextCursor(null);
+        setTotal(null);
+        setError(errorMessage(caught));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [filters]);
+
+  const loadMore = async () => {
+    if (!nextCursor || isLoadingMore) return;
+    setIsLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const { data } = await apiClient.get<AdminUsersPage>("/admin/users", {
+        params: filterParams(filters, nextCursor),
+      });
+      setUsers((current) => {
+        const known = new Set(current.map((user) => user.id));
+        return [...current, ...data.data.filter((user) => !known.has(user.id))];
+      });
+      setNextCursor(data.nextCursor);
+    } catch (caught) {
+      setLoadMoreError(errorMessage(caught));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
+  const canSuspend = (row: AdminUser) =>
+    row.status === "active" &&
+    row.role !== "staff" &&
+    row.id !== currentStaff?.id;
+
+  const openSuspend = (row: AdminUser) => {
+    setSuspendTarget(row);
+    setReason("");
+    setSuspendError(null);
+    setNotice(null);
+  };
+
+  const closeSuspend = () => {
+    if (isSuspending) return;
+    setSuspendTarget(null);
+    setReason("");
+    setSuspendError(null);
+  };
+
+  const submitSuspend = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!suspendTarget) return;
+
+    const trimmedReason = reason.trim();
+    if (!trimmedReason) {
+      setSuspendError("El motivo es obligatorio.");
+      return;
+    }
+
+    setIsSuspending(true);
+    setSuspendError(null);
+    try {
+      await apiClient.post(`/admin/users/${suspendTarget.id}/suspend`, {
+        reason: trimmedReason,
+      });
+      setUsers((current) =>
+        current.map((row) =>
+          row.id === suspendTarget.id
+            ? { ...row, status: "suspended" as const }
+            : row
+        )
+      );
+      setNotice(`La cuenta de ${suspendTarget.name} quedó suspendida.`);
+      setSuspendTarget(null);
+      setReason("");
+    } catch (caught) {
+      setSuspendError(suspendErrorMessage(caught));
+    } finally {
+      setIsSuspending(false);
+    }
+  };
+
+  const openReactivate = (row: AdminUser) => {
+    setReactivateTarget(row);
+    setReactivateError(null);
+    setNotice(null);
+  };
+
+  const closeReactivate = () => {
+    if (isReactivating) return;
+    setReactivateTarget(null);
+    setReactivateError(null);
+  };
+
+  const submitReactivate = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!reactivateTarget) return;
+
+    setIsReactivating(true);
+    setReactivateError(null);
+    try {
+      await apiClient.post(`/admin/users/${reactivateTarget.id}/reactivate`);
+      setUsers((current) =>
+        current.map((row) =>
+          row.id === reactivateTarget.id
+            ? { ...row, status: "active" as const }
+            : row
+        )
+      );
+      setNotice(`La cuenta de ${reactivateTarget.name} fue reactivada.`);
+      setReactivateTarget(null);
+    } catch (caught) {
+      setReactivateError(reactivateErrorMessage(caught));
+    } finally {
+      setIsReactivating(false);
+    }
+  };
+
+  return (
+    <StaffLayout wide>
+        <section className="staff-card">
+          <h2>Usuarios de la plataforma</h2>
+
+          <form
+            className="staff-users-toolbar"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setFilters((current) => ({ ...current, q: searchInput.trim() }));
+            }}
+          >
+            <label className="staff-users-search">
+              <span>Buscar por correo electrónico o nombre</span>
+              <input
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="ana@discordia.com"
+                type="search"
+                value={searchInput}
+              />
+            </label>
+            <label className="staff-users-status">
+              <span>Estado</span>
+              <select
+                onChange={(event) =>
+                  setFilters((current) => ({ ...current, status: event.target.value }))
+                }
+                value={filters.status}
+              >
+                <option value="">Todos</option>
+                <option value="active">Activos</option>
+                <option value="suspended">Suspendidos</option>
+              </select>
+            </label>
+            <button className="primary-button staff-users-submit" type="submit">
+              Buscar
+            </button>
+          </form>
+
+          {total !== null && !error && (
+            <p aria-live="polite" className="staff-users-meta">
+              {total === 1 ? "1 usuario encontrado" : `${total} usuarios encontrados`}
+            </p>
+          )}
+
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {notice && (
+            <p aria-live="polite" className="form-success">
+              {notice}
+            </p>
+          )}
+
+          {isLoading && (
+            <p aria-live="polite" className="staff-users-meta">
+              Cargando usuarios...
+            </p>
+          )}
+
+          {!isLoading && !error && users.length === 0 && (
+            <p className="staff-users-empty">No se encontraron usuarios.</p>
+          )}
+
+          {!isLoading && users.length > 0 && (
+            <table aria-busy={isLoadingMore} className="staff-users-table">
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Correo electrónico</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Registrado</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.id}>
+                    <td title={user.id}>{user.name}</td>
+                    <td>{user.email}</td>
+                    <td>
+                      <span
+                        className={`staff-role ${
+                          user.role === "staff" ? "staff-role-staff" : "staff-role-user"
+                        }`}
+                      >
+                        {user.role === "staff" ? "Moderador" : "Usuario"}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`staff-status ${
+                          user.status === "active" ? "staff-status-ok" : "staff-status-fail"
+                        }`}
+                      >
+                        <span aria-hidden="true" className="staff-status-dot" />
+                        {user.status === "active" ? "Activo" : "Suspendido"}
+                      </span>
+                    </td>
+                    <td>{dateFormatter.format(new Date(user.created_at))}</td>
+                    <td>
+                      {canSuspend(user) ? (
+                        <button
+                          className="secondary-button staff-users-suspend"
+                          onClick={() => openSuspend(user)}
+                          type="button"
+                        >
+                          Suspender
+                        </button>
+                      ) : user.status === "suspended" ? (
+                        <button
+                          className="secondary-button staff-users-reactivate"
+                          onClick={() => openReactivate(user)}
+                          type="button"
+                        >
+                          Reactivar
+                        </button>
+                      ) : (
+                        <span className="staff-users-no-action" aria-hidden="true">
+                          —
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {loadMoreError && (
+            <p className="form-error" role="alert">
+              {loadMoreError}
+            </p>
+          )}
+
+          {nextCursor && !isLoading && !error && (
+            <button
+              className="secondary-button staff-users-load-more"
+              disabled={isLoadingMore}
+              onClick={() => void loadMore()}
+              type="button"
+            >
+              {isLoadingMore ? "Cargando..." : "Cargar más"}
+            </button>
+          )}
+        </section>
+
+      {suspendTarget && (
+        <div className="staff-modal-overlay" role="presentation">
+          <div
+            aria-labelledby="suspend-modal-title"
+            aria-modal="true"
+            className="staff-modal"
+            role="dialog"
+          >
+            <h2 id="suspend-modal-title">Suspender cuenta</h2>
+            <p className="staff-modal-subtitle">
+              Vas a suspender a <strong>{suspendTarget.name}</strong> (
+              {suspendTarget.email}). No podrá iniciar sesión y se cerrarán todas
+              sus sesiones activas.
+            </p>
+
+            <form onSubmit={submitSuspend}>
+              <label className="staff-modal-field">
+                <span>Motivo de la suspensión</span>
+                <textarea
+                  autoFocus
+                  disabled={isSuspending}
+                  maxLength={500}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="Describe la violación de los términos de la plataforma"
+                  rows={4}
+                  value={reason}
+                />
+              </label>
+
+              {suspendError && (
+                <p className="form-error" role="alert">
+                  {suspendError}
+                </p>
+              )}
+
+              <div className="staff-modal-actions">
+                <button
+                  className="secondary-button"
+                  disabled={isSuspending}
+                  onClick={closeSuspend}
+                  type="button"
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="danger-button"
+                  disabled={isSuspending}
+                  type="submit"
+                >
+                  {isSuspending ? "Suspendiendo..." : "Confirmar suspensión"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {reactivateTarget && (
+        <div className="staff-modal-overlay" role="presentation">
+          <div
+            aria-labelledby="reactivate-modal-title"
+            aria-modal="true"
+            className="staff-modal"
+            role="dialog"
+          >
+            <h2 id="reactivate-modal-title">Reactivar cuenta</h2>
+            <p className="staff-modal-subtitle">
+              Vas a reactivar a <strong>{reactivateTarget.name}</strong> (
+              {reactivateTarget.email}). Podrá volver a iniciar sesión y su perfil
+              será visible nuevamente.
+            </p>
+
+            <form onSubmit={submitReactivate}>
+              {reactivateError && (
+                <p className="form-error" role="alert">
+                  {reactivateError}
+                </p>
+              )}
+
+              <div className="staff-modal-actions">
+                <button
+                  className="secondary-button"
+                  disabled={isReactivating}
+                  onClick={closeReactivate}
+                  type="button"
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="primary-button"
+                  disabled={isReactivating}
+                  type="submit"
+                >
+                  {isReactivating ? "Reactivando..." : "Confirmar reactivación"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </StaffLayout>
+  );
+}
