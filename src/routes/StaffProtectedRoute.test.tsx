@@ -8,9 +8,9 @@ vi.mock("../lib/authContext", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-function renderStaffRoute() {
+function renderStaffRoute(path = "/staff") {
   return render(
-    <MemoryRouter initialEntries={["/staff"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/login" element={<p>pantalla de login</p>} />
         <Route path="/unauthorized" element={<p>sin permisos</p>} />
@@ -19,6 +19,14 @@ function renderStaffRoute() {
           element={
             <StaffProtectedRoute>
               <p>panel de moderación</p>
+            </StaffProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/metrics"
+          element={
+            <StaffProtectedRoute>
+              <p>métricas privadas</p>
             </StaffProtectedRoute>
           }
         />
@@ -47,5 +55,13 @@ describe("StaffProtectedRoute", () => {
     renderStaffRoute();
 
     expect(screen.getByText("panel de moderación")).toBeInTheDocument();
+  });
+
+  it("impide abrir la ruta de métricas a un usuario sin rol staff", () => {
+    mockUseAuth.mockReturnValue({ user: { id: "1", rol: "user" }, loading: false });
+    renderStaffRoute("/staff/metrics");
+
+    expect(screen.getByText("sin permisos")).toBeInTheDocument();
+    expect(screen.queryByText("métricas privadas")).not.toBeInTheDocument();
   });
 });

@@ -202,6 +202,33 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+.staff-metrics-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.staff-metrics-periods [aria-pressed="true"] {
+  outline: 2px solid #7bd88f;
+  outline-offset: 2px;
+}
+
+.staff-metrics-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.staff-metrics-values > div {
+  padding: 16px;
+  border: 1px solid #333742;
+  border-radius: 8px;
+}
+
+.staff-metrics-values dt { color: #a8b0c0; }
+.staff-metrics-values dd { margin: 8px 0 0; font-size: 1.75rem; font-weight: 700; }
+
 .staff-status {
   display: inline-flex;
   align-items: center;
