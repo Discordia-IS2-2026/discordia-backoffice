@@ -16,6 +16,7 @@ export function StaffLayout({ children, wide = false }: { children: ReactNode; w
             </NavLink>
             <NavLink to="/staff/users">Usuarios</NavLink>
             <NavLink to="/staff/servers">Servidores</NavLink>
+            <NavLink to="/staff/metrics">Métricas</NavLink>
           </nav>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
