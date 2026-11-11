@@ -7,6 +7,7 @@ import { StaffServersPage } from "./pages/StaffServersPage";
 import { StaffUsersPage } from "./pages/StaffUsersPage";
 import { StaffMetricsPage } from "./pages/StaffMetricsPage";
 import { UnauthorizedPage } from "./pages/UnauthorizedPage";
+import { StaffIncidentsPage } from "./pages/StaffIncidentsPage";
 
 export function App() {
   return (
@@ -27,6 +28,7 @@ export function App() {
             <Route path="/staff/users" element={<StaffUsersPage />} />
             <Route path="/staff/servers" element={<StaffServersPage />} />
             <Route path="/staff/metrics" element={<StaffMetricsPage />} />
+            <Route path="/staff/incidents" element={<StaffIncidentsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/staff" replace />} />
