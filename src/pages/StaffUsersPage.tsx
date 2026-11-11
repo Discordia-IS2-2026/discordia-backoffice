@@ -297,69 +297,71 @@ export function StaffUsersPage() {
           )}
 
           {!isLoading && users.length > 0 && (
-            <table aria-busy={isLoadingMore} className="staff-users-table">
-              <thead>
-                <tr>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">Correo electrónico</th>
-                  <th scope="col">Rol</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Registrado</th>
-                  <th scope="col">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td title={user.id}>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>
-                      <span
-                        className={`staff-role ${
-                          user.role === "staff" ? "staff-role-staff" : "staff-role-user"
-                        }`}
-                      >
-                        {user.role === "staff" ? "Moderador" : "Usuario"}
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={`staff-status ${
-                          user.status === "active" ? "staff-status-ok" : "staff-status-fail"
-                        }`}
-                      >
-                        <span aria-hidden="true" className="staff-status-dot" />
-                        {user.status === "active" ? "Activo" : "Suspendido"}
-                      </span>
-                    </td>
-                    <td>{dateFormatter.format(new Date(user.created_at))}</td>
-                    <td>
-                      {canSuspend(user) ? (
-                        <button
-                          className="secondary-button staff-users-suspend"
-                          onClick={() => openSuspend(user)}
-                          type="button"
-                        >
-                          Suspender
-                        </button>
-                      ) : user.status === "suspended" ? (
-                        <button
-                          className="secondary-button staff-users-reactivate"
-                          onClick={() => openReactivate(user)}
-                          type="button"
-                        >
-                          Reactivar
-                        </button>
-                      ) : (
-                        <span className="staff-users-no-action" aria-hidden="true">
-                          —
-                        </span>
-                      )}
-                    </td>
+            <div className="staff-users-table-scroll">
+              <table aria-busy={isLoadingMore} className="staff-users-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo electrónico</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Registrado</th>
+                    <th scope="col">Acciones</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {users.map((user) => (
+                    <tr key={user.id}>
+                      <td title={user.id}>{user.name}</td>
+                      <td>{user.email}</td>
+                      <td>
+                        <span
+                          className={`staff-role ${
+                            user.role === "staff" ? "staff-role-staff" : "staff-role-user"
+                          }`}
+                        >
+                          {user.role === "staff" ? "Moderador" : "Usuario"}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`staff-status ${
+                            user.status === "active" ? "staff-status-ok" : "staff-status-fail"
+                          }`}
+                        >
+                          <span aria-hidden="true" className="staff-status-dot" />
+                          {user.status === "active" ? "Activo" : "Suspendido"}
+                        </span>
+                      </td>
+                      <td>{dateFormatter.format(new Date(user.created_at))}</td>
+                      <td>
+                        {canSuspend(user) ? (
+                          <button
+                            className="secondary-button staff-users-suspend"
+                            onClick={() => openSuspend(user)}
+                            type="button"
+                          >
+                            Suspender
+                          </button>
+                        ) : user.status === "suspended" ? (
+                          <button
+                            className="secondary-button staff-users-reactivate"
+                            onClick={() => openReactivate(user)}
+                            type="button"
+                          >
+                            Reactivar
+                          </button>
+                        ) : (
+                          <span className="staff-users-no-action" aria-hidden="true">
+                            —
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
 
           {loadMoreError && (
