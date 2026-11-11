@@ -18,6 +18,8 @@ export function StaffIncidentsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [resolveTarget, setResolveTarget] = useState<PlatformIncident | null>(null);
+  const [resolveError, setResolveError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PlatformIncident | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -58,14 +60,16 @@ export function StaffIncidentsPage() {
 
   async function handleResolve(incident: PlatformIncident) {
     setResolvingId(incident.id);
+    setResolveError(null);
     setError(null);
     setNotice(null);
     try {
       const resolved = await resolvePlatformIncident(incident.id);
       setIncidents((current) => current.map((item) => item.id === resolved.id ? resolved : item));
       setNotice(`El incidente "${incident.title}" fue resuelto.`);
+      setResolveTarget(null);
     } catch {
-      setError("No se pudo resolver el incidente.");
+      setResolveError("No se pudo resolver el incidente.");
     } finally {
       setResolvingId(null);
     }
@@ -146,7 +150,7 @@ export function StaffIncidentsPage() {
                   <td>{incident.resolvedAt ? <time dateTime={incident.resolvedAt}>{new Date(incident.resolvedAt).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</time> : <span className="staff-history-meta">—</span>}</td>
                   <td>
                     <div className="staff-actions">
-                      {!incident.resolvedAt && <button className="secondary-button staff-users-reactivate" aria-label={`Resolver incidente: ${incident.title}`} disabled={busy} onClick={() => handleResolve(incident)} type="button">{resolvingId === incident.id ? "Resolviendo..." : "Resolver"}</button>}
+                      {!incident.resolvedAt && <button className="secondary-button staff-users-reactivate" aria-label={`Resolver incidente: ${incident.title}`} disabled={busy} onClick={() => { setResolveTarget(incident); setResolveError(null); }} type="button">Resolver</button>}
                       <button className="danger-button" aria-label={`Eliminar incidente: ${incident.title}`} disabled={busy} onClick={() => { setDeleteTarget(incident); setDeleteError(null); }} type="button">Eliminar</button>
                     </div>
                   </td>
@@ -156,6 +160,21 @@ export function StaffIncidentsPage() {
           </div>
         )}
       </section>
+      {resolveTarget && (
+        <div className="staff-modal-overlay" role="presentation">
+          <div className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="resolve-incident-title" aria-describedby="resolve-incident-description">
+            <h2 id="resolve-incident-title">Resolver incidente</h2>
+            <p className="staff-modal-subtitle" id="resolve-incident-description">
+              Vas a marcar <strong>{resolveTarget.title}</strong> como resuelto. Dejará de aparecer en los avisos de la web y se conservará en el historial.
+            </p>
+            {resolveError && <p className="form-error" role="alert">{resolveError}</p>}
+            <div className="staff-modal-actions">
+              <button className="secondary-button" disabled={busy} onClick={() => setResolveTarget(null)} type="button">Cancelar</button>
+              <button className="primary-button" disabled={busy} onClick={() => handleResolve(resolveTarget)} type="button">{resolvingId ? "Resolviendo..." : "Confirmar resolución"}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {deleteTarget && (
         <div className="staff-modal-overlay" role="presentation">
           <div className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="delete-incident-title" aria-describedby="delete-incident-description">

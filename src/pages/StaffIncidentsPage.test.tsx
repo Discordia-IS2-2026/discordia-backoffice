@@ -25,7 +25,12 @@ it("lista varios incidentes y resuelve únicamente la fila elegida", async () =>
   const table = await screen.findByRole("table", { name: "Incidentes" });
   expect(within(table).getAllByRole("row")).toHaveLength(3);
   fireEvent.click(screen.getByRole("button", { name: "Resolver incidente: Incidente 1" }));
+  const dialog = screen.getByRole("dialog", { name: "Resolver incidente" });
+  expect(within(dialog).getByText("Incidente 1")).toBeInTheDocument();
+  expect(resolvePlatformIncident).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar resolución" }));
   await waitFor(() => expect(within(table).getByText("Resuelto")).toBeInTheDocument());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(within(table).getByText("Incidente 1")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Resolver incidente: Incidente 1" })).not.toBeInTheDocument();
   expect(resolvePlatformIncident).toHaveBeenCalledWith("1");
@@ -90,6 +95,18 @@ it("conserva el incidente y muestra el error si falla la resolución", async () 
   vi.mocked(resolvePlatformIncident).mockRejectedValue(new Error("Sin conexión"));
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: "Resolver incidente: Incidente 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar resolución" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo resolver el incidente.");
+  expect(screen.getByRole("dialog", { name: "Resolver incidente" })).toBeInTheDocument();
   expect(within(screen.getByRole("table")).getByText("Incidente 1")).toBeInTheDocument();
+});
+
+it("no resuelve el incidente si se cancela la confirmación", async () => {
+  vi.mocked(listPlatformIncidents).mockResolvedValue([incident("1")]);
+  renderPage();
+  fireEvent.click(await screen.findByRole("button", { name: "Resolver incidente: Incidente 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(resolvePlatformIncident).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Resolver incidente: Incidente 1" })).toBeInTheDocument();
 });
