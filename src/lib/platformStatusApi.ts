@@ -30,7 +30,16 @@ export async function publishPlatformIncident(input: PublishIncidentInput) {
   return data;
 }
 
+export async function listPlatformIncidents() {
+  const { data } = await apiClient.get<PlatformIncident[]>("/platform/incidents");
+  return data;
+}
+
 export async function resolvePlatformIncident(id: string) {
   const { data } = await apiClient.post<PlatformIncident>(`/platform/incidents/${encodeURIComponent(id)}/resolve`);
   return data;
+}
+
+export async function deletePlatformIncident(id: string) {
+  await apiClient.delete(`/platform/incidents/${encodeURIComponent(id)}`);
 }
