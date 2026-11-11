@@ -1,6 +1,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import { StaffLayout } from "../components/StaffLayout";
-import { getPlatformStatus, publishPlatformIncident, type PlatformIncident, type PlatformStatus } from "../lib/platformStatusApi";
+import {
+  getPlatformStatus,
+  publishPlatformIncident,
+  resolvePlatformIncident,
+  type PlatformIncident,
+  type PlatformStatus,
+} from "../lib/platformStatusApi";
 
 export function StaffIncidentsPage() {
   const [incidents, setIncidents] = useState<PlatformIncident[]>([]);
@@ -10,6 +16,7 @@ export function StaffIncidentsPage() {
   const [status, setStatus] = useState<Exclude<PlatformStatus, "operational">>("degraded");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -44,6 +51,21 @@ export function StaffIncidentsPage() {
     }
   }
 
+  async function handleResolve(incident: PlatformIncident) {
+    setResolvingId(incident.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await resolvePlatformIncident(incident.id);
+      setIncidents((current) => current.filter((currentIncident) => currentIncident.id !== incident.id));
+      setNotice(`El incidente "${incident.title}" fue resuelto.`);
+    } catch {
+      setError("No se pudo resolver el incidente.");
+    } finally {
+      setResolvingId(null);
+    }
+  }
+
   return (
     <StaffLayout wide>
       <section className="staff-card">
@@ -55,14 +77,23 @@ export function StaffIncidentsPage() {
           <label>Estado<select value={status} onChange={(event) => setStatus(event.target.value as typeof status)}><option value="degraded">Degradado</option><option value="maintenance">Mantenimiento</option></select></label>
           {error && <p className="form-error" role="alert">{error}</p>}
           {notice && <p className="form-success" role="status">{notice}</p>}
-          <button className="primary-button" disabled={submitting} type="submit">{submitting ? "Publicando..." : "Publicar incidente"}</button>
+          <button className="primary-button" disabled={submitting || resolvingId !== null} type="submit">{submitting ? "Publicando..." : "Publicar incidente"}</button>
         </form>
       </section>
       <section className="staff-card">
         <h2>Incidentes activos</h2>
         {loading && <p role="status">Cargando incidentes...</p>}
         {!loading && incidents.length === 0 && <p className="staff-muted">No hay incidentes activos.</p>}
-        {incidents.map((incident) => <article key={incident.id} className="staff-history"><strong>{incident.title}</strong><p>{incident.description}</p><small>{incident.affectedServices.join(", ")} · {incident.status === "maintenance" ? "Mantenimiento" : "Degradado"}</small></article>)}
+        {incidents.map((incident) => (
+          <article key={incident.id} className="staff-history">
+            <strong>{incident.title}</strong>
+            <p>{incident.description}</p>
+            <small>{incident.affectedServices.join(", ")} · {incident.status === "maintenance" ? "Mantenimiento" : "Degradado"}</small>
+            <button className="primary-button" disabled={resolvingId !== null} onClick={() => handleResolve(incident)} type="button">
+              {resolvingId === incident.id ? "Resolviendo..." : "Marcar como resuelto"}
+            </button>
+          </article>
+        ))}
       </section>
     </StaffLayout>
   );
