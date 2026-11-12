@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { StaffLayout } from "../components/StaffLayout";
+import { StaffMetricsChart } from "../components/StaffMetricsChart";
 import { getPlatformMetrics } from "../lib/staffMetricsApi";
 import type { PlatformMetrics, PlatformMetricsPeriod } from "../lib/staffMetricsApi";
 
@@ -53,11 +54,24 @@ export function StaffMetricsPage() {
         {loading && <p role="status">Cargando métricas...</p>}
         {error && <p role="alert">No pudimos cargar las métricas de la plataforma.</p>}
         {metrics && !loading && (
+          <>
           <dl className="staff-metrics-values">
             <div><dt>Usuarios activos</dt><dd>{metrics.activeUsers}</dd></div>
             <div><dt>Servidores creados</dt><dd>{metrics.serversCreated}</dd></div>
             <div><dt>Mensajes enviados</dt><dd>{metrics.messagesSent}</dd></div>
           </dl>
+          {metrics.daily ? <div className="staff-metrics-charts">
+            {([
+              ["Usuarios activos", "activeUsers"],
+              ["Servidores creados", "serversCreated"],
+              ["Mensajes enviados", "messagesSent"],
+            ] as const).map(([title, field]) => (
+              <StaffMetricsChart key={`${period}-${field}`} title={title}
+                points={metrics.daily!.map((point) => ({ date: point.date, value: point[field] }))} />
+            ))}
+            <p className="staff-metrics-note">Actividad por día. El primer y último día pueden ser parciales.</p>
+          </div> : <p role="status">El desglose diario no está disponible.</p>}
+          </>
         )}
       </section>
     </StaffLayout>

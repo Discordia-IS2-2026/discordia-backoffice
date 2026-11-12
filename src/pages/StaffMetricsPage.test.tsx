@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlatformMetrics, PlatformMetricsPeriod } from "../lib/staffMetricsApi";
@@ -47,5 +47,41 @@ describe("StaffMetricsPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos cargar las métricas");
     expect(screen.queryByText("Usuarios activos")).not.toBeInTheDocument();
+  });
+
+  it("muestra los tres gráficos diarios y sus valores al pasar el cursor o enfocar", async () => {
+    response = async (period) => ({ period, from: "2026-11-10", to: "2026-11-12",
+      activeUsers: 2, serversCreated: 1, messagesSent: 8,
+      daily: [
+        { date: "2026-11-10", activeUsers: 0, serversCreated: 0, messagesSent: 0 },
+        { date: "2026-11-11", activeUsers: 2, serversCreated: 1, messagesSent: period === "7d" ? 8 : 15 },
+      ],
+    });
+    renderPage();
+    await screen.findByRole("img", { name: "Usuarios activos por día" });
+    expect(screen.getAllByRole("img")).toHaveLength(3);
+    const chart = screen.getByRole("region", { name: "Mensajes enviados" });
+    fireEvent.mouseEnter(within(chart).getByLabelText("11/11/2026: 8"));
+    expect(within(chart).getByRole("tooltip")).toHaveTextContent("Mensajes enviados: 8");
+    fireEvent.mouseLeave(within(chart).getByRole("img"));
+    expect(within(chart).queryByRole("tooltip")).not.toBeInTheDocument();
+    fireEvent.focus(within(chart).getByLabelText("10/11/2026: 0"));
+    expect(within(chart).getByRole("tooltip")).toHaveTextContent("Mensajes enviados: 0");
+    fireEvent.keyDown(within(chart).getByLabelText("10/11/2026: 0"), { key: "Escape" });
+    expect(within(chart).queryByRole("tooltip")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "90 días" }));
+    expect(await screen.findByLabelText("11/11/2026: 15")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /CSV/ })).not.toBeInTheDocument();
+  });
+
+  it("mantiene una escala válida para días sin actividad", async () => {
+    response = async (period) => ({ period, from: "2026-11-10", to: "2026-11-11",
+      activeUsers: 0, serversCreated: 0, messagesSent: 0,
+      daily: [{ date: "2026-11-10", activeUsers: 0, serversCreated: 0, messagesSent: 0 }],
+    });
+    renderPage();
+    const chart = await screen.findByRole("img", { name: "Usuarios activos por día" });
+    expect(chart.innerHTML).not.toMatch(/NaN|Infinity/);
+    expect(within(chart).getByText("1")).toBeInTheDocument();
   });
 });
