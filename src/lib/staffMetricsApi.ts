@@ -9,6 +9,7 @@ export interface PlatformMetrics {
   activeUsers: number;
   serversCreated: number;
   messagesSent: number;
+  daily?: { date: string; activeUsers: number; serversCreated: number; messagesSent: number }[];
 }
 
 export async function getPlatformMetrics(
