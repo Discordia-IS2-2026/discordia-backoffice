@@ -202,6 +202,50 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+.staff-metrics-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.staff-metrics-periods [aria-pressed="true"] {
+  outline: 2px solid #7bd88f;
+  outline-offset: 2px;
+}
+
+.staff-metrics-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.staff-metrics-values > div {
+  padding: 16px;
+  border: 1px solid #333742;
+  border-radius: 8px;
+}
+
+.staff-metrics-values dt { color: #a8b0c0; }
+.staff-metrics-values dd { margin: 8px 0 0; font-size: 1.75rem; font-weight: 700; }
+
+.staff-metrics-charts { display: grid; gap: 16px; margin-top: 24px; }
+.staff-metrics-chart { min-width: 0; padding: 16px; border: 1px solid #333742; border-radius: 8px; background: #101318; }
+.staff-metrics-chart h3 { margin: 0 0 12px; font-size: 0.85rem; font-weight: 600; }
+.staff-metrics-plot { position: relative; }
+.staff-metrics-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.staff-chart-label { fill: #a8b0c0; font-size: 11px; }
+.staff-chart-grid { stroke: #282c34; }
+.staff-chart-axis { fill: none; stroke: #858a96; }
+.staff-chart-series { fill: none; stroke: #777bf0; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.staff-chart-point { fill: #c6c8ff; }
+.staff-chart-guides { stroke: #a8b0c0; stroke-dasharray: 4 4; }
+.staff-metrics-plot g:focus { outline: none; }
+.staff-metrics-plot g:focus .staff-chart-point { stroke: #7bd88f; stroke-width: 3; }
+.staff-chart-tooltip { position: absolute; top: 0; right: 0; display: grid; gap: 4px; padding: 8px 12px; border: 1px solid #333742; border-radius: 6px; background: #171a20; color: #f2f3f5; font-size: 0.75rem; pointer-events: none; }
+.staff-chart-tooltip strong { color: #c6c8ff; }
+.staff-metrics-note { margin: 0; color: #a8b0c0; font-size: 0.75rem; }
+
 .staff-status {
   display: inline-flex;
   align-items: center;
@@ -591,6 +635,10 @@ button:disabled {
   font-size: 0.85rem;
 }
 
+.staff-users-table-scroll {
+  overflow-x: auto;
+}
+
 .staff-users-table {
   width: 100%;
   border-collapse: collapse;
@@ -643,6 +691,63 @@ button:disabled {
 
 .staff-modal-wide {
   max-width: 560px;
+}
+
+.staff-incident-form {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 0;
+  align-items: start;
+}
+
+.staff-incident-form > label { align-content: start; min-width: 0; }
+.staff-incident-form input,
+.staff-incident-status button { height: 40px; }
+.staff-card-header > .staff-muted { margin: 0; }
+
+.staff-incident-form > label:nth-child(-n + 2),
+.staff-incident-form-footer {
+  grid-column: 1 / -1;
+}
+
+.staff-incident-form textarea {
+  width: 100%;
+  font: inherit;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  background: #111318;
+  color: #f2f3f5;
+}
+
+.staff-incident-form textarea { resize: none; min-height: 110px; }
+.staff-incident-form textarea:focus { outline: none; border-color: #777bf0; }
+.staff-incident-status { min-width: 0; margin: 0; padding: 0; border: 0; }
+.staff-incident-status legend { margin-bottom: 0.35rem; color: #9297a2; font-size: 0.75rem; }
+.staff-incident-status [aria-pressed="true"] { background: #2c2f48; border-color: #777bf0; color: #c6c8ff; box-shadow: inset 0 0 0 1px #777bf0; }
+.staff-incident-form small { margin: 0; font-size: 0.75rem; }
+.staff-incident-form-footer { display: flex; justify-content: flex-end; }
+.staff-incident-form-footer .primary-button { width: auto; }
+.staff-incidents-table { min-width: 960px; }
+.staff-incidents-table td { vertical-align: middle; }
+.staff-incident-detail { width: 20%; min-width: 160px; max-width: 260px; overflow-wrap: anywhere; }
+.staff-incident-description { width: 30%; min-width: 220px; max-width: 440px; white-space: pre-wrap; overflow-wrap: anywhere; color: #9297a2; }
+.staff-incident-services { display: flex; flex-wrap: wrap; gap: 6px; max-width: 220px; }
+.staff-incident-services span { max-width: 100%; overflow-wrap: anywhere; }
+.staff-incidents-table .staff-status,
+.staff-incidents-table button { white-space: nowrap; }
+.staff-incidents-table .staff-actions { flex-wrap: nowrap; }
+.staff-incidents-table .staff-actions button {
+  min-height: 30px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.staff-incidents-table time { display: block; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .staff-incident-form { grid-template-columns: minmax(0, 1fr); }
+  .staff-incident-form-footer .primary-button { width: 100%; }
 }
 
 .staff-history {
