@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import axios from "axios";
 
 import { StaffLayout } from "../components/StaffLayout";
+import { StaffPointsDialog } from "../components/StaffPointsDialog";
 import { apiClient } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
 
@@ -82,6 +83,7 @@ export function StaffUsersPage() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const { user: currentStaff } = useAuth();
+  const [pointsTarget, setPointsTarget] = useState<{ user: AdminUser; actorId: string } | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
   const [reason, setReason] = useState("");
   const [isSuspending, setIsSuspending] = useState(false);
@@ -334,7 +336,7 @@ export function StaffUsersPage() {
                         </span>
                       </td>
                       <td>{dateFormatter.format(new Date(user.created_at))}</td>
-                      <td>
+                      <td><div className="staff-actions">
                         {canSuspend(user) ? (
                           <button
                             className="secondary-button staff-users-suspend"
@@ -356,7 +358,14 @@ export function StaffUsersPage() {
                             —
                           </span>
                         )}
-                      </td>
+                        {currentStaff?.rol === "staff" && <button
+                          className="secondary-button staff-users-suspend"
+                          type="button"
+                          disabled={user.id.toLowerCase() === currentStaff.id.toLowerCase()}
+                          title={user.id.toLowerCase() === currentStaff.id.toLowerCase() ? "No podés ajustar tu propio saldo" : undefined}
+                          onClick={() => setPointsTarget({ user, actorId: currentStaff.id })}
+                        >Ajustar puntos</button>}
+                      </div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -381,6 +390,13 @@ export function StaffUsersPage() {
             </button>
           )}
         </section>
+
+      {pointsTarget && currentStaff?.rol === "staff" && pointsTarget.actorId === currentStaff.id && <StaffPointsDialog
+        key={`${currentStaff.id}:${pointsTarget.user.id}`}
+        actorId={currentStaff.id}
+        user={pointsTarget.user}
+        onClose={() => setPointsTarget(null)}
+      />}
 
       {suspendTarget && (
         <div className="staff-modal-overlay" role="presentation">
