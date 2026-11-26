@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 
 import { StaffLayout } from "../components/StaffLayout";
 import { apiClient } from "../lib/apiClient";
@@ -312,7 +313,7 @@ export function StaffUsersPage() {
                 <tbody>
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td title={user.id}>{user.name}</td>
+                      <td title={user.id}><Link to={`/staff/users/${user.id}/dossier`}>{user.name}</Link></td>
                       <td>{user.email}</td>
                       <td>
                         <span

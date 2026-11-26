@@ -76,6 +76,7 @@ describe("StaffUsersPage", () => {
     render(<StaffUsersPage />);
 
     expect(await screen.findByText("Ana Perez")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ana Perez" })).toHaveAttribute("href", "/staff/users/1/dossier");
     expect(screen.getByText("Beto Gomez")).toBeInTheDocument();
     expect(screen.getByText("2 usuarios encontrados")).toBeInTheDocument();
     expect(mockGet).toHaveBeenCalledWith("/admin/users", expect.anything());

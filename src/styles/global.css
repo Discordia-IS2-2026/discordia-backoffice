@@ -774,6 +774,30 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.staff-dossier { display: grid; gap: 16px; }
+.staff-dossier .staff-card { margin: 0; min-width: 0; }
+.staff-dossier-header { margin: 0; }
+.staff-dossier-header h2 { font-size: 1.1rem; }
+.staff-dossier .secondary-button { text-decoration: none; }
+.staff-dossier-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 18px 24px; margin: 0; font-size: 0.85rem; }
+.staff-dossier-details dt { color: #858a96; font-size: 0.75rem; }
+.staff-dossier-details dd { margin: 6px 0 0; overflow-wrap: anywhere; }
+.staff-dossier-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.staff-dossier-table td { vertical-align: top; overflow-wrap: anywhere; }
+.staff-dossier-table time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.staff-dossier-table .staff-muted { font-size: 0.78rem; }
+.staff-dossier-table .staff-status { white-space: nowrap; }
+.staff-dossier-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; margin: 6px 0 0; }
+.staff-dossier-table blockquote { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid #4e5058; color: #9297a2; }
+.staff-dossier-id { color: #858a96; font-size: 0.78rem; overflow-wrap: anywhere; }
+.staff-dossier-activity { max-height: 280px; overflow-y: auto; }
+.staff-dossier-records { min-width: 760px; }
+.staff-dossier-records th:first-child { width: 135px; }
+.staff-dossier-table .server-name { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .staff-dossier-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 .staff-history-meta {
   margin: 0;
   color: #9297a2;
