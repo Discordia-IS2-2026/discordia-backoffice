@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
 import { StaffLayout } from "../components/StaffLayout";
+import { DataRefresh } from "../components/DataRefresh";
+import { useManualRefresh } from "../hooks/useManualRefresh";
 import {
   deleteStaffServer,
   listStaffServers,
@@ -35,7 +37,10 @@ function actionErrorMessage(caught: unknown, fallback: string): string {
     const status = caught.response?.status;
     if (status === 403) return "No tenés permiso para realizar esta acción.";
     if (status === 404) return "El servidor ya no existe.";
-    if (status === 400 && caught.response?.data?.detail?.startsWith("confirmationName")) {
+    if (
+      status === 400 &&
+      caught.response?.data?.detail?.startsWith("confirmationName")
+    ) {
       return "El nombre no coincide con el del servidor.";
     }
     if (status === 409) {
@@ -81,12 +86,25 @@ function SuspensionHistoryModal({
   const [history, setHistory] = useState<StaffServerSuspension[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const updates = useManualRefresh(
+    async (signal) => {
+      const rows = await listStaffServerSuspensions(server.id, signal);
+      if (signal.aborted) return;
+      setHistory(rows);
+      setError(null);
+    },
+    { paused: history === null && error === null, resetKey: server.id },
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     listStaffServerSuspensions(server.id, controller.signal)
-      .then(setHistory)
+      .then((rows) => {
+        if (!controller.signal.aborted) setHistory(rows);
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setError("No se pudo cargar el historial.");
+        if (!controller.signal.aborted)
+          setError("No se pudo cargar el historial.");
       });
     return () => controller.abort();
   }, [server.id]);
@@ -103,13 +121,16 @@ function SuspensionHistoryModal({
         <p className="staff-modal-subtitle">
           <strong>{server.name}</strong>
         </p>
+        <DataRefresh updates={updates} />
 
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
-        {!error && history === null && <p className="staff-muted">Cargando historial…</p>}
+        {!error && history === null && (
+          <p className="staff-muted" role="status">Cargando historial…</p>
+        )}
         {history?.length === 0 && (
           <p className="staff-muted">Este servidor nunca fue suspendido.</p>
         )}
@@ -123,12 +144,17 @@ function SuspensionHistoryModal({
                   <time dateTime={entry.suspendedAt}>
                     {dateTimeFormatter.format(new Date(entry.suspendedAt))}
                   </time>{" "}
-                  por <code title={entry.suspendedBy}>{entry.suspendedBy.slice(0, 8)}</code>
+                  por{" "}
+                  <code title={entry.suspendedBy}>
+                    {entry.suspendedBy.slice(0, 8)}
+                  </code>
                   {entry.reactivatedAt ? (
                     <>
                       {" · "}Reactivado el{" "}
                       <time dateTime={entry.reactivatedAt}>
-                        {dateTimeFormatter.format(new Date(entry.reactivatedAt))}
+                        {dateTimeFormatter.format(
+                          new Date(entry.reactivatedAt),
+                        )}
                       </time>
                       {entry.reactivatedBy && (
                         <>
@@ -175,19 +201,55 @@ export function StaffServersPage() {
 
   const [suspendTarget, setSuspendTarget] = useState<StaffServer | null>(null);
   const [reason, setReason] = useState("");
-  const [reactivateTarget, setReactivateTarget] = useState<StaffServer | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<StaffServer | null>(
+    null,
+  );
   const [historyTarget, setHistoryTarget] = useState<StaffServer | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StaffServer | null>(null);
   const [confirmationName, setConfirmationName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const loadedPages = useRef(1);
+
+  const updates = useManualRefresh(
+    async (signal) => {
+      let cursor: string | null = null;
+      const rows: StaffServer[] = [];
+      for (let pageIndex = 0; pageIndex < loadedPages.current; pageIndex++) {
+        const page = await listStaffServers(
+          { q: query, status, limit: PAGE_SIZE, cursor },
+          signal,
+        );
+        rows.push(...page.data);
+        cursor = page.nextCursor;
+        if (!cursor) break;
+      }
+      if (signal.aborted) return;
+      setServers([...new Map(rows.map((row) => [row.id, row])).values()]);
+      setNextCursor(cursor);
+      setError(null);
+    },
+    {
+      paused:
+        loading ||
+        loadingMore ||
+        submitting ||
+        !!suspendTarget ||
+        !!reactivateTarget ||
+        !!deleteTarget,
+      resetKey: JSON.stringify([query, status]),
+    },
+  );
 
   // Filtros vigentes: si cambian mientras se carga otra pagina, esa respuesta se descarta.
   const currentFilters = useRef({ query, status });
   currentFilters.current = { query, status };
 
   useEffect(() => {
-    const timeout = setTimeout(() => setQuery(search.trim()), SEARCH_DEBOUNCE_MS);
+    const timeout = setTimeout(
+      () => setQuery(search.trim()),
+      SEARCH_DEBOUNCE_MS,
+    );
     return () => clearTimeout(timeout);
   }, [search]);
 
@@ -195,9 +257,11 @@ export function StaffServersPage() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    loadedPages.current = 1;
     setError(null);
     listStaffServers({ q: query, status, limit: PAGE_SIZE }, controller.signal)
       .then((page) => {
+        if (controller.signal.aborted) return;
         setServers(page.data);
         setNextCursor(page.nextCursor);
       })
@@ -226,11 +290,20 @@ export function StaffServersPage() {
         limit: PAGE_SIZE,
       });
       const current = currentFilters.current;
-      if (current.query !== requested.query || current.status !== requested.status) return;
+      if (
+        current.query !== requested.query ||
+        current.status !== requested.status
+      )
+        return;
+      loadedPages.current += 1;
       setServers((rows) => [...rows, ...page.data]);
       setNextCursor(page.nextCursor);
     } catch {
-      setError("No se pudieron cargar más servidores.");
+      if (
+        currentFilters.current.query === requested.query &&
+        currentFilters.current.status === requested.status
+      )
+        setError("No se pudieron cargar más servidores.");
     } finally {
       setLoadingMore(false);
     }
@@ -238,7 +311,9 @@ export function StaffServersPage() {
 
   // La fila se reemplaza con lo que devolvió el backend: estado y suspensión vigente reales.
   function replaceServer(updated: StaffServer) {
-    setServers((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+    setServers((rows) =>
+      rows.map((row) => (row.id === updated.id ? updated : row)),
+    );
   }
 
   function openSuspend(server: StaffServer) {
@@ -292,7 +367,9 @@ export function StaffServersPage() {
       setSuspendTarget(null);
       setReason("");
     } catch (caught) {
-      setActionError(actionErrorMessage(caught, "No se pudo suspender el servidor."));
+      setActionError(
+        actionErrorMessage(caught, "No se pudo suspender el servidor."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -308,7 +385,9 @@ export function StaffServersPage() {
       setNotice(`El servidor ${reactivateTarget.name} fue reactivado.`);
       setReactivateTarget(null);
     } catch (caught) {
-      setActionError(actionErrorMessage(caught, "No se pudo reactivar el servidor."));
+      setActionError(
+        actionErrorMessage(caught, "No se pudo reactivar el servidor."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -333,7 +412,9 @@ export function StaffServersPage() {
       await deleteStaffServer(deleteTarget.id, trimmed, confirmationName);
       // 204 sin cuerpo: la fila se saca porque el servidor ya no existe.
       removeServer(deleteTarget.id);
-      setNotice(`El servidor ${deleteTarget.name} fue eliminado permanentemente.`);
+      setNotice(
+        `El servidor ${deleteTarget.name} fue eliminado permanentemente.`,
+      );
       setDeleteTarget(null);
       setReason("");
       setConfirmationName("");
@@ -341,7 +422,9 @@ export function StaffServersPage() {
       if (axios.isAxiosError(caught) && caught.response?.status === 404) {
         removeServer(deleteTarget.id);
       }
-      setActionError(actionErrorMessage(caught, "No se pudo eliminar el servidor."));
+      setActionError(
+        actionErrorMessage(caught, "No se pudo eliminar el servidor."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -349,6 +432,7 @@ export function StaffServersPage() {
 
   return (
     <StaffLayout wide>
+      <DataRefresh updates={updates} />
       <section className="staff-card">
         <div className="staff-card-header">
           <h2>Servidores de la plataforma</h2>
@@ -357,7 +441,9 @@ export function StaffServersPage() {
               className="staff-select"
               aria-label="Filtrar por estado"
               value={status}
-              onChange={(e) => setStatus(e.target.value as StaffServerStatus | "")}
+              onChange={(e) =>
+                setStatus(e.target.value as StaffServerStatus | "")
+              }
             >
               <option value="">Todos</option>
               <option value="active">Activos</option>
@@ -388,10 +474,12 @@ export function StaffServersPage() {
         )}
 
         {loading ? (
-          <p className="staff-muted">Cargando servidores…</p>
+          <p className="staff-muted" role="status">Cargando servidores…</p>
         ) : servers.length === 0 && !error ? (
           <p className="staff-muted">
-            {query ? `Ningún servidor coincide con "${query}".` : "Todavía no hay servidores."}
+            {query
+              ? `Ningún servidor coincide con "${query}".`
+              : "Todavía no hay servidores."}
           </p>
         ) : (
           servers.length > 0 && (
@@ -477,6 +565,7 @@ export function StaffServersPage() {
               onClick={loadMore}
               disabled={loadingMore}
             >
+
               {loadingMore ? "Cargando…" : "Cargar más"}
             </button>
           </div>
@@ -493,10 +582,12 @@ export function StaffServersPage() {
           >
             <h2 id="suspend-server-modal-title">Suspender servidor</h2>
             <p className="staff-modal-subtitle">
-              Vas a suspender <strong>{suspendTarget.name}</strong> ({suspendTarget.memberCount}{" "}
-              {suspendTarget.memberCount === 1 ? "miembro" : "miembros"}). Mientras dure la
-              suspensión nadie podrá acceder, y se cortarán las conexiones abiertas. No se borra
-              ningún contenido ni miembro: al reactivarlo todo vuelve a estar como antes.
+              Vas a suspender <strong>{suspendTarget.name}</strong> (
+              {suspendTarget.memberCount}{" "}
+              {suspendTarget.memberCount === 1 ? "miembro" : "miembros"}).
+              Mientras dure la suspensión nadie podrá acceder, y se cortarán las
+              conexiones abiertas. No se borra ningún contenido ni miembro: al
+              reactivarlo todo vuelve a estar como antes.
             </p>
 
             <form onSubmit={submitSuspend}>
@@ -528,8 +619,13 @@ export function StaffServersPage() {
                 >
                   Cancelar
                 </button>
-                <button className="danger-button" disabled={submitting} type="submit">
-                  {submitting ? "Suspendiendo..." : "Confirmar suspensión"}
+                <button
+                  className="danger-button"
+                  disabled={submitting}
+                  type="submit"
+                >
+
+                  {submitting ? "Suspendiendo…" : "Confirmar suspensión"}
                 </button>
               </div>
             </form>
@@ -547,12 +643,14 @@ export function StaffServersPage() {
           >
             <h2 id="reactivate-server-modal-title">Reactivar servidor</h2>
             <p className="staff-modal-subtitle">
-              Vas a levantar la suspensión de <strong>{reactivateTarget.name}</strong>. Sus
-              miembros recuperan el acceso normal.
+              Vas a levantar la suspensión de{" "}
+              <strong>{reactivateTarget.name}</strong>. Sus miembros recuperan
+              el acceso normal.
               {reactivateTarget.suspension && (
                 <>
                   {" "}
-                  Motivo de la suspensión: <em>{reactivateTarget.suspension.reason}</em>
+                  Motivo de la suspensión:{" "}
+                  <em>{reactivateTarget.suspension.reason}</em>
                 </>
               )}
             </p>
@@ -573,8 +671,13 @@ export function StaffServersPage() {
                 >
                   Cancelar
                 </button>
-                <button className="primary-button" disabled={submitting} type="submit">
-                  {submitting ? "Reactivando..." : "Confirmar reactivación"}
+                <button
+                  className="primary-button"
+                  disabled={submitting}
+                  type="submit"
+                >
+
+                  {submitting ? "Reactivando…" : "Confirmar reactivación"}
                 </button>
               </div>
             </form>
@@ -592,10 +695,12 @@ export function StaffServersPage() {
           >
             <h2 id="delete-server-modal-title">Eliminar servidor</h2>
             <p className="staff-modal-subtitle">
-              Vas a eliminar <strong>{deleteTarget.name}</strong> ({deleteTarget.memberCount}{" "}
-              {deleteTarget.memberCount === 1 ? "miembro" : "miembros"}) de forma{" "}
-              <strong>permanente</strong>: se borran el servidor, sus canales, mensajes y roles, y
-              no se puede deshacer. Si solo hay que investigarlo, suspendelo.
+              Vas a eliminar <strong>{deleteTarget.name}</strong> (
+              {deleteTarget.memberCount}{" "}
+              {deleteTarget.memberCount === 1 ? "miembro" : "miembros"}) de
+              forma <strong>permanente</strong>: se borran el servidor, sus
+              canales, mensajes y roles, y no se puede deshacer. Si solo hay que
+              investigarlo, suspendelo.
             </p>
 
             <form onSubmit={submitDelete}>
@@ -641,10 +746,13 @@ export function StaffServersPage() {
                 </button>
                 <button
                   className="danger-button"
-                  disabled={submitting || confirmationName !== deleteTarget.name}
+                  disabled={
+                    submitting || confirmationName !== deleteTarget.name
+                  }
                   type="submit"
                 >
-                  {submitting ? "Eliminando..." : "Eliminar para siempre"}
+
+                  {submitting ? "Eliminando…" : "Eliminar para siempre"}
                 </button>
               </div>
             </form>
@@ -653,7 +761,10 @@ export function StaffServersPage() {
       )}
 
       {historyTarget && (
-        <SuspensionHistoryModal server={historyTarget} onClose={() => setHistoryTarget(null)} />
+        <SuspensionHistoryModal
+          server={historyTarget}
+          onClose={() => setHistoryTarget(null)}
+        />
       )}
     </StaffLayout>
   );

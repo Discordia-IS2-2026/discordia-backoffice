@@ -227,6 +227,45 @@ describe("Expediente de usuario", () => {
     expect(signal.aborted).toBe(true);
   });
 
+  it("actualiza cuenta y medidas en segundo plano conservando el expediente visible", async () => {
+    open();
+    await screen.findByText("ana@test.com");
+    let finish!: () => void;
+    const updated = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    get.mockImplementation(async (path: string) => {
+      if (path === "/admin/users/names") return { data: people };
+      if (path.startsWith("/admin")) {
+        await updated;
+        return {
+          data: { ...account, user: { ...account.user, status: "active" } },
+        };
+      }
+      return {
+        data: {
+          ...context,
+          moderationActions: [
+            ...context.moderationActions,
+            {
+              ...context.moderationActions[0],
+              id: "unban",
+              action: "SERVER_UNBANNED",
+            },
+          ],
+        },
+      };
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar ahora" }));
+    expect(screen.getByText("ana@test.com")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Cargando expediente/),
+    ).not.toBeInTheDocument();
+    finish();
+    expect(await screen.findByText("Activo")).toBeInTheDocument();
+    expect(await screen.findByText("Baneo levantado")).toBeInTheDocument();
+  });
+
   it("identifica una cuenta eliminada sin mostrar su UUID", async () => {
     get.mockImplementation((path: string) =>
       Promise.resolve({

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useParams } from "react-router-dom";
 import { StaffLayout } from "../components/StaffLayout";
+import { DataRefresh } from "../components/DataRefresh";
+import { useManualRefresh } from "../hooks/useManualRefresh";
 import {
   getAccountDossier,
   getServerDossier,
@@ -122,6 +124,11 @@ export function StaffUserDossierPage() {
     return () => controller.abort();
   }, [userId, attempt]);
 
+  const updates = useManualRefresh((signal) => loadDossier(signal, true), {
+    paused: loading,
+    resetKey: userId ?? "",
+  });
+
   const userName = (id: string | null) =>
     id ? (names[id] ?? "Usuario no disponible") : "No registrado";
   const activity = account
@@ -166,6 +173,7 @@ export function StaffUserDossierPage() {
   return (
     <StaffLayout wide>
       <div className="staff-dossier">
+        <DataRefresh updates={updates} />
         <header className="staff-card-header staff-dossier-header">
           <div>
             <h2>Expediente de usuario</h2>

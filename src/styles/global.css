@@ -775,6 +775,11 @@ button:disabled {
 }
 
 .staff-dossier { display: grid; gap: 16px; }
+.staff-live-updates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; border: 1px solid #333742; border-radius: 10px; padding: 12px 16px; background: #171a20; }
+.staff-live-label { color: #c6c8ff; font-size: 0.8rem; font-weight: 600; }
+.staff-live-updates p { margin: 4px 0 0; font-size: 0.75rem; }
+.staff-live-updates time { font-variant-numeric: tabular-nums; }
+.staff-dossier > .staff-live-updates { margin: 0; }
 .staff-dossier .staff-card { margin: 0; min-width: 0; }
 .staff-dossier-header { margin: 0; }
 .staff-dossier-header h2 { font-size: 1.1rem; }
