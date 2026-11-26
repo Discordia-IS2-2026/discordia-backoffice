@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
+import { LoadingStatus } from "../components/LoadingStatus";
+import { Spinner } from "../components/Spinner";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import {
   listPlatformIncidents,
@@ -188,7 +190,7 @@ export function StaffIncidentsPage() {
           </fieldset>
           <div className="staff-incident-form-footer">
             <button className="primary-button" disabled={busy} type="submit">
-
+              {submitting && <Spinner />}
               {submitting ? "Publicando…" : "Publicar incidente"}
             </button>
           </div>
@@ -216,7 +218,7 @@ export function StaffIncidentsPage() {
             {notice}
           </p>
         )}
-        {loading && <p className="staff-muted" role="status">Cargando incidentes…</p>}
+        {loading && <LoadingStatus>Cargando incidentes…</LoadingStatus>}
         {!loading && incidents.length === 0 && (
           <p className="staff-muted">No hay incidentes publicados.</p>
         )}
@@ -365,7 +367,7 @@ export function StaffIncidentsPage() {
                 onClick={() => handleResolve(resolveTarget)}
                 type="button"
               >
-
+                {resolvingId && <Spinner />}
                 {resolvingId ? "Resolviendo…" : "Confirmar resolución"}
               </button>
             </div>
@@ -409,7 +411,7 @@ export function StaffIncidentsPage() {
                 onClick={() => handleDelete(deleteTarget)}
                 type="button"
               >
-
+                {deletingId && <Spinner />}
                 {deletingId ? "Eliminando…" : "Confirmar eliminación"}
               </button>
             </div>

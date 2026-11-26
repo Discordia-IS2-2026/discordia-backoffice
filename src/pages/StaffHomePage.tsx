@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
+import { Spinner } from "../components/Spinner";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import { useAuth } from "../lib/authContext";
 import { apiClient } from "../lib/apiClient";
@@ -66,7 +67,11 @@ export function StaffHomePage() {
       <section className="staff-card">
         <h2>Acceso administrativo al Gateway</h2>
         <span className={`staff-status ${statusClass}`}>
-          <span className="staff-status-dot" aria-hidden="true" />
+          {gatewayOk === null ? (
+            <Spinner />
+          ) : (
+            <span className="staff-status-dot" aria-hidden="true" />
+          )}
           {statusText}
         </span>
       </section>

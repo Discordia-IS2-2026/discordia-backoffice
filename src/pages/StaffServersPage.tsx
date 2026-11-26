@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import axios from "axios";
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
+import { LoadingStatus } from "../components/LoadingStatus";
+import { Spinner } from "../components/Spinner";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import {
   deleteStaffServer,
@@ -129,7 +131,7 @@ function SuspensionHistoryModal({
           </p>
         )}
         {!error && history === null && (
-          <p className="staff-muted" role="status">Cargando historial…</p>
+          <LoadingStatus>Cargando historial…</LoadingStatus>
         )}
         {history?.length === 0 && (
           <p className="staff-muted">Este servidor nunca fue suspendido.</p>
@@ -474,7 +476,7 @@ export function StaffServersPage() {
         )}
 
         {loading ? (
-          <p className="staff-muted" role="status">Cargando servidores…</p>
+          <LoadingStatus>Cargando servidores…</LoadingStatus>
         ) : servers.length === 0 && !error ? (
           <p className="staff-muted">
             {query
@@ -565,7 +567,7 @@ export function StaffServersPage() {
               onClick={loadMore}
               disabled={loadingMore}
             >
-
+              {loadingMore && <Spinner />}
               {loadingMore ? "Cargando…" : "Cargar más"}
             </button>
           </div>
@@ -624,7 +626,7 @@ export function StaffServersPage() {
                   disabled={submitting}
                   type="submit"
                 >
-
+                  {submitting && <Spinner />}
                   {submitting ? "Suspendiendo…" : "Confirmar suspensión"}
                 </button>
               </div>
@@ -676,7 +678,7 @@ export function StaffServersPage() {
                   disabled={submitting}
                   type="submit"
                 >
-
+                  {submitting && <Spinner />}
                   {submitting ? "Reactivando…" : "Confirmar reactivación"}
                 </button>
               </div>
@@ -751,7 +753,7 @@ export function StaffServersPage() {
                   }
                   type="submit"
                 >
-
+                  {submitting && <Spinner />}
                   {submitting ? "Eliminando…" : "Eliminar para siempre"}
                 </button>
               </div>

@@ -41,6 +41,40 @@ button:disabled {
   opacity: 0.6;
 }
 
+.staff-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: staff-spin 700ms linear infinite;
+}
+
+.staff-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 32px 0;
+  color: #9297a2;
+  font-size: 0.875rem;
+}
+
+button .staff-spinner {
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+
+@keyframes staff-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-spinner { animation: none; }
+}
+
 /* Layout general de cualquier pantalla del backoffice */
 .staff-shell {
   min-height: 100vh;

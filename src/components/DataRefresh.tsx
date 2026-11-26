@@ -1,4 +1,5 @@
 import type { useManualRefresh } from "../hooks/useManualRefresh";
+import { Spinner } from "./Spinner";
 
 const time = new Intl.DateTimeFormat("es-AR", { timeStyle: "medium" });
 
@@ -12,6 +13,7 @@ export function DataRefresh({
       <div>
         <span className="staff-live-label">Actualización de datos</span>
         <p
+          role={updates.refreshing ? "status" : undefined}
           className={
             updates.failed || updates.offline ? "form-error" : "staff-muted"
           }
@@ -41,8 +43,9 @@ export function DataRefresh({
         type="button"
         onClick={updates.refresh}
         disabled={updates.refreshing || updates.paused || updates.offline}
+        aria-busy={updates.refreshing}
       >
-
+        {updates.refreshing && <Spinner />}
         Actualizar ahora
       </button>
     </section>

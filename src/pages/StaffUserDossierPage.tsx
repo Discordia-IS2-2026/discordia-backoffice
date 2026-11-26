@@ -3,6 +3,7 @@ import axios from "axios";
 import { Link, useParams } from "react-router-dom";
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
+import { LoadingStatus } from "../components/LoadingStatus";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import {
   getAccountDossier,
@@ -186,7 +187,7 @@ export function StaffUserDossierPage() {
           </Link>
         </header>
         {loading && (
-          <p className="staff-muted" role="status">Cargando expediente…</p>
+          <LoadingStatus>Cargando expediente…</LoadingStatus>
         )}
         {error && (
           <p className="form-error" role="alert">

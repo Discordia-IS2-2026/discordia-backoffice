@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
+import { LoadingStatus } from "../components/LoadingStatus";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import { StaffMetricsChart } from "../components/StaffMetricsChart";
 import { getPlatformMetrics } from "../lib/staffMetricsApi";
@@ -71,7 +72,7 @@ export function StaffMetricsPage() {
             </button>
           ))}
         </div>
-        {loading && <p className="staff-muted" role="status">Cargando métricas…</p>}
+        {loading && <LoadingStatus>Cargando métricas…</LoadingStatus>}
         {error && (
           <p role="alert">No pudimos cargar las métricas de la plataforma.</p>
         )}

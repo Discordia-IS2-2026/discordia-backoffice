@@ -36,6 +36,15 @@ function renderStaffRoute(path = "/staff") {
 }
 
 describe("StaffProtectedRoute", () => {
+  it("muestra la carga de sesión sin exponer el panel antes de verificar permisos", () => {
+    mockUseAuth.mockReturnValue({ user: null, loading: true });
+    renderStaffRoute();
+
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando sesión");
+    expect(screen.queryByText("panel de moderación")).not.toBeInTheDocument();
+    expect(screen.queryByText("pantalla de login")).not.toBeInTheDocument();
+  });
+
   it("redirige a /login si no hay sesión activa", () => {
     mockUseAuth.mockReturnValue({ user: null, loading: false });
     renderStaffRoute();

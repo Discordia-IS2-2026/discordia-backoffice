@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
+import { LoadingStatus } from "../components/LoadingStatus";
+import { Spinner } from "../components/Spinner";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import { apiClient } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
@@ -348,7 +350,7 @@ export function StaffUsersPage() {
         )}
 
         {isLoading && (
-          <p className="staff-muted" role="status">Cargando usuarios…</p>
+          <LoadingStatus>Cargando usuarios…</LoadingStatus>
         )}
 
         {!isLoading && !error && users.length === 0 && (
@@ -449,7 +451,7 @@ export function StaffUsersPage() {
             onClick={() => void loadMore()}
             type="button"
           >
-
+            {isLoadingMore && <Spinner />}
             {isLoadingMore ? "Cargando…" : "Cargar más"}
           </button>
         )}
@@ -504,7 +506,7 @@ export function StaffUsersPage() {
                   disabled={isSuspending}
                   type="submit"
                 >
-
+                  {isSuspending && <Spinner />}
                   {isSuspending ? "Suspendiendo…" : "Confirmar suspensión"}
                 </button>
               </div>
@@ -549,7 +551,7 @@ export function StaffUsersPage() {
                   disabled={isReactivating}
                   type="submit"
                 >
-
+                  {isReactivating && <Spinner />}
                   {isReactivating ? "Reactivando…" : "Confirmar reactivación"}
                 </button>
               </div>
