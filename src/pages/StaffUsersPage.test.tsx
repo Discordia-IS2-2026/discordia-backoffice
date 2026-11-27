@@ -267,6 +267,31 @@ describe("StaffUsersPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("ofrece ajustes para otros staff y suspendidos, pero no permite autoajustes", async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === "/admin/users") return Promise.resolve({ data: page([
+        userRow("staff-1", { name: "Yo", role: "staff" }),
+        userRow("staff-2", { name: "Otro staff", role: "staff" }),
+        userRow("suspended-1", { name: "Cuenta suspendida", status: "suspended" }),
+      ]) });
+      if (url.endsWith("/wallet/movements")) return Promise.resolve({ data: { data: [], nextCursor: null } });
+      return Promise.resolve({ data: { data: { userId: url.split("/")[4], balance: "100", version: "1" } } });
+    });
+    render(<StaffUsersPage />);
+    await screen.findByText("Otro staff");
+    const row = (name: string) => within(screen.getByText(name).closest("tr")!);
+    expect(row("Yo").getByRole("button", { name: "Ajustar puntos" })).toBeDisabled();
+    expect(row("Otro staff").getByRole("button", { name: "Ajustar puntos" })).toBeEnabled();
+    expect(row("Cuenta suspendida").getByRole("link", { name: "Cuenta suspendida" })).toHaveAttribute("href", "/staff/users/suspended-1/dossier");
+    fireEvent.click(row("Cuenta suspendida").getByRole("button", { name: "Ajustar puntos" }));
+    expect(await screen.findByRole("dialog", { name: "Ajustar puntos" })).toHaveTextContent("Cuenta suspendida");
+    expect(await screen.findByText("100 puntos")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Actualizar ahora" })).toBeDisabled();
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Ajustar puntos" })).getByRole("button", { name: "Cerrar" }));
+    expect(screen.getByRole("button", { name: "Actualizar ahora" })).toBeEnabled();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   describe("suspensión de cuentas", () => {
     async function openModalFor(name: string) {
       await screen.findByText(name);

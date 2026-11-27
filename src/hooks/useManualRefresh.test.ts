@@ -36,8 +36,8 @@ describe("actualización manual de staff", () => {
 
   it("evita consultas superpuestas y cancela al salir", async () => {
     let finish!: () => void;
-    const load = vi.fn(
-      (_signal: AbortSignal) =>
+    const load = vi.fn<(signal: AbortSignal) => Promise<void>>(
+      () =>
         new Promise<void>((resolve) => {
           finish = resolve;
         }),
@@ -131,7 +131,9 @@ describe("actualización manual de staff", () => {
   });
 
   it("cancela la consulta al cambiar filtros o abrir un formulario", () => {
-    const load = vi.fn((_signal: AbortSignal) => new Promise<void>(() => {}));
+    const load = vi.fn<(signal: AbortSignal) => Promise<void>>(
+      () => new Promise<void>(() => {}),
+    );
     const { result, rerender } = renderHook(
       ({ resetKey, paused }) => useManualRefresh(load, { resetKey, paused }),
       { initialProps: { resetKey: "first", paused: false } },

@@ -727,6 +727,41 @@ button .staff-spinner {
   max-width: 560px;
 }
 
+.staff-points-modal {
+  max-width: 800px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.staff-points-modal section { margin-top: 20px; }
+.staff-points-modal h3 { font-size: 0.9rem; }
+.staff-points-modal button { margin-top: 8px; }
+.staff-points-modal .staff-modal-actions { flex-wrap: wrap; }
+.staff-points-adjustment { border-top: 1px solid #333742; padding-top: 20px; }
+.staff-points-adjustment form { display: grid; gap: 10px; }
+.staff-points-adjustment input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem;
+  border: 1px solid #4e5058;
+  border-radius: 0.4rem;
+  background: #111318;
+  color: #f2f3f5;
+  font: inherit;
+}
+.staff-points-adjustment textarea { box-sizing: border-box; }
+.staff-points-confirmation { border: 1px solid #4e5058; padding: 12px; border-radius: 8px; }
+.staff-points-confirmation p { white-space: pre-wrap; }
+.staff-points-confirmation button { margin-right: 8px; }
+.staff-points-actor { display: block; color: #9297a2; margin-top: 4px; }
+.staff-points-modal button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+@media (max-width: 600px) {
+  .staff-points-modal { padding: 16px; }
+  .staff-points-modal .staff-modal-subtitle { overflow-wrap: anywhere; }
+}
+
 .staff-incident-form {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 16px;

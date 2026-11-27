@@ -7,6 +7,7 @@ import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
 import { LoadingStatus } from "../components/LoadingStatus";
 import { Spinner } from "../components/Spinner";
+import { StaffPointsDialog } from "../components/StaffPointsDialog";
 import { useManualRefresh } from "../hooks/useManualRefresh";
 import { apiClient } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
@@ -93,6 +94,10 @@ export function StaffUsersPage() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const { user: currentStaff } = useAuth();
+  const [pointsTarget, setPointsTarget] = useState<{
+    user: AdminUser;
+    actorId: string;
+  } | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
   const [reason, setReason] = useState("");
   const [isSuspending, setIsSuspending] = useState(false);
@@ -137,7 +142,8 @@ export function StaffUsersPage() {
         isSuspending ||
         isReactivating ||
         !!suspendTarget ||
-        !!reactivateTarget,
+        !!reactivateTarget ||
+        !!pointsTarget,
       resetKey: JSON.stringify(filters),
     },
   );
@@ -349,9 +355,7 @@ export function StaffUsersPage() {
           </p>
         )}
 
-        {isLoading && (
-          <LoadingStatus>Cargando usuarios…</LoadingStatus>
-        )}
+        {isLoading && <LoadingStatus>Cargando usuarios…</LoadingStatus>}
 
         {!isLoading && !error && users.length === 0 && (
           <p className="staff-users-empty">No se encontraron usuarios.</p>
@@ -406,30 +410,56 @@ export function StaffUsersPage() {
                     </td>
                     <td>{dateFormatter.format(new Date(user.created_at))}</td>
                     <td>
-                      {canSuspend(user) ? (
-                        <button
-                          className="secondary-button staff-users-suspend"
-                          onClick={() => openSuspend(user)}
-                          type="button"
-                        >
-                          Suspender
-                        </button>
-                      ) : user.status === "suspended" ? (
-                        <button
-                          className="secondary-button staff-users-reactivate"
-                          onClick={() => openReactivate(user)}
-                          type="button"
-                        >
-                          Reactivar
-                        </button>
-                      ) : (
-                        <span
-                          className="staff-users-no-action"
-                          aria-hidden="true"
-                        >
-                          —
-                        </span>
-                      )}
+                      <div className="staff-actions">
+                        {canSuspend(user) ? (
+                          <button
+                            className="secondary-button staff-users-suspend"
+                            onClick={() => openSuspend(user)}
+                            type="button"
+                          >
+                            Suspender
+                          </button>
+                        ) : user.status === "suspended" ? (
+                          <button
+                            className="secondary-button staff-users-reactivate"
+                            onClick={() => openReactivate(user)}
+                            type="button"
+                          >
+                            Reactivar
+                          </button>
+                        ) : (
+                          <span
+                            className="staff-users-no-action"
+                            aria-hidden="true"
+                          >
+                            —
+                          </span>
+                        )}
+                        {currentStaff?.rol === "staff" && (
+                          <button
+                            className="secondary-button staff-users-suspend"
+                            type="button"
+                            disabled={
+                              user.id.toLowerCase() ===
+                              currentStaff.id.toLowerCase()
+                            }
+                            title={
+                              user.id.toLowerCase() ===
+                              currentStaff.id.toLowerCase()
+                                ? "No podés ajustar tu propio saldo"
+                                : undefined
+                            }
+                            onClick={() =>
+                              setPointsTarget({
+                                user,
+                                actorId: currentStaff.id,
+                              })
+                            }
+                          >
+                            Ajustar puntos
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -456,6 +486,17 @@ export function StaffUsersPage() {
           </button>
         )}
       </section>
+
+      {pointsTarget &&
+        currentStaff?.rol === "staff" &&
+        pointsTarget.actorId === currentStaff.id && (
+          <StaffPointsDialog
+            key={`${currentStaff.id}:${pointsTarget.user.id}`}
+            actorId={currentStaff.id}
+            user={pointsTarget.user}
+            onClose={() => setPointsTarget(null)}
+          />
+        )}
 
       {suspendTarget && (
         <div className="staff-modal-overlay" role="presentation">
