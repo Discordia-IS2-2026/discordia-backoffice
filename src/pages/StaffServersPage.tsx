@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import { StaffLayout } from "../components/StaffLayout";
 import { DataRefresh } from "../components/DataRefresh";
 import { LoadingStatus } from "../components/LoadingStatus";
@@ -503,7 +504,7 @@ export function StaffServersPage() {
                     <td>
                       <span className="server-name">
                         <ServerIcon server={server} />
-                        {server.name}
+                        <Link to={`/staff/servers/${encodeURIComponent(server.id)}/dossier`}>{server.name}</Link>
                       </span>
                     </td>
                     <td className="numeric">{server.memberCount}</td>

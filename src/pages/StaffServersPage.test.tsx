@@ -116,6 +116,7 @@ describe("StaffServersPage", () => {
     // encabezado + 2 servidores
     expect(rows).toHaveLength(3);
     expect(within(rows[1]).getByText("Servidor 1")).toBeInTheDocument();
+    expect(within(rows[1]).getByRole("link", { name: "Servidor 1" })).toHaveAttribute("href", "/staff/servers/id-1/dossier");
     expect(within(rows[1]).getByText("2")).toBeInTheDocument();
     expect(within(rows[1]).getByText("01/10/2026")).toBeInTheDocument();
     expect(within(rows[2]).getByText("Servidor 2")).toBeInTheDocument();

@@ -46,3 +46,25 @@ suspendidas). Las cuentas eliminadas se muestran como “Usuario no disponible�
 El expediente reutiliza las tablas, estados y encabezados del resto del panel.
 
 Validación: `npm test` y `npm run build`.
+
+## Expediente de servidor (CA2)
+
+Seleccionar el nombre en **Servidores** abre `/staff/servers/:serverId/dossier`.
+Muestra fecha de creación, miembros actuales, propietario, estado, actividad de
+mensajería de los últimos 7 días, reportes de usuarios y mensajes dentro del
+servidor y las acciones de moderación. Las suspensiones y reactivaciones de
+plataforma se distinguen de las medidas aplicadas sobre miembros; los responsables
+se identifican por nombre de usuario, igual que en CA1.
+
+Consulta `/staff/servers/:serverId/dossier` y
+`/staff/servers/:serverId/activity-metrics?period=7d` por gateway. Ambos exigen JWT
+de staff y permiten investigar servidores suspendidos sin pertenecer a ellos.
+La actividad agrupa mensajes y participantes por día UTC, incluidos hilos y el
+archivo de actividad conservado; no muestra textos de mensajes no reportados.
+Si falla messaging, el resto del expediente sigue disponible con aviso y reintento.
+La actualización es manual y conserva los datos visibles mientras consulta.
+
+Aplicar la migración `20261128000000_server_dossier_index` de servers antes del
+despliegue. Los servidores eliminados responden 404; la conservación del historial
+anterior mantiene los límites de CA1. Las rutas de ambos expedientes están dentro
+de `StaffProtectedRoute` (CA3), con autorización adicional en gateway y servicios.

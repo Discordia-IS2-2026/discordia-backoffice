@@ -6,6 +6,7 @@ import { StaffHomePage } from "./pages/StaffHomePage";
 import { StaffServersPage } from "./pages/StaffServersPage";
 import { StaffUsersPage } from "./pages/StaffUsersPage";
 import { StaffUserDossierPage } from "./pages/StaffUserDossierPage";
+import { StaffServerDossierPage } from "./pages/StaffServerDossierPage";
 import { StaffMetricsPage } from "./pages/StaffMetricsPage";
 import { UnauthorizedPage } from "./pages/UnauthorizedPage";
 import { StaffIncidentsPage } from "./pages/StaffIncidentsPage";
@@ -29,6 +30,7 @@ export function App() {
             <Route path="/staff/users" element={<StaffUsersPage />} />
             <Route path="/staff/users/:userId/dossier" element={<StaffUserDossierPage />} />
             <Route path="/staff/servers" element={<StaffServersPage />} />
+            <Route path="/staff/servers/:serverId/dossier" element={<StaffServerDossierPage />} />
             <Route path="/staff/metrics" element={<StaffMetricsPage />} />
             <Route path="/staff/incidents" element={<StaffIncidentsPage />} />
           </Route>

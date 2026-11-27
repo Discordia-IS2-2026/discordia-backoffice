@@ -12,6 +12,7 @@ function renderStaffRoute(path = "/staff") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
+        {["/staff/users/:userId/dossier", "/staff/servers/:serverId/dossier"].map(path => <Route key={path} path={path} element={<StaffProtectedRoute><p>expediente privado</p></StaffProtectedRoute>} />)}
         <Route path="/login" element={<p>pantalla de login</p>} />
         <Route path="/unauthorized" element={<p>sin permisos</p>} />
         <Route
@@ -36,6 +37,13 @@ function renderStaffRoute(path = "/staff") {
 }
 
 describe("StaffProtectedRoute", () => {
+  it.each(["/staff/users/user-1/dossier", "/staff/servers/server-1/dossier"])("CA3: impide abrir %s sin rol staff", (path) => {
+    mockUseAuth.mockReturnValue({ user: { id: "user", rol: "user" }, loading: false });
+    renderStaffRoute(path);
+    expect(screen.getByText("sin permisos")).toBeInTheDocument();
+    expect(screen.queryByText("expediente privado")).not.toBeInTheDocument();
+  });
+
   it("muestra la carga de sesión sin exponer el panel antes de verificar permisos", () => {
     mockUseAuth.mockReturnValue({ user: null, loading: true });
     renderStaffRoute();
