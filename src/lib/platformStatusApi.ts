@@ -18,25 +18,39 @@ export interface PlatformStatusResponse {
   incidents: PlatformIncident[];
 }
 
-export type PublishIncidentInput = Pick<PlatformIncident, "title" | "description" | "affectedServices" | "status">;
+export type PublishIncidentInput = Pick<
+  PlatformIncident,
+  "title" | "description" | "affectedServices" | "status"
+>;
 
 export async function getPlatformStatus(signal?: AbortSignal) {
-  const { data } = await apiClient.get<PlatformStatusResponse>("/platform/status", { signal });
+  const { data } = await apiClient.get<PlatformStatusResponse>(
+    "/platform/status",
+    { signal },
+  );
   return data;
 }
 
 export async function publishPlatformIncident(input: PublishIncidentInput) {
-  const { data } = await apiClient.post<PlatformIncident>("/platform/incidents", input);
+  const { data } = await apiClient.post<PlatformIncident>(
+    "/platform/incidents",
+    input,
+  );
   return data;
 }
 
-export async function listPlatformIncidents() {
-  const { data } = await apiClient.get<PlatformIncident[]>("/platform/incidents");
+export async function listPlatformIncidents(signal?: AbortSignal) {
+  const { data } = await apiClient.get<PlatformIncident[]>(
+    "/platform/incidents",
+    { signal },
+  );
   return data;
 }
 
 export async function resolvePlatformIncident(id: string) {
-  const { data } = await apiClient.post<PlatformIncident>(`/platform/incidents/${encodeURIComponent(id)}/resolve`);
+  const { data } = await apiClient.post<PlatformIncident>(
+    `/platform/incidents/${encodeURIComponent(id)}/resolve`,
+  );
   return data;
 }
 
