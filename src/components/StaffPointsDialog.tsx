@@ -24,7 +24,6 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
   const delta = direction === "remove" ? `-${amount}` : amount;
   const [reason, setReason] = useState(restored.attempt?.reason ?? "");
   const [review, setReview] = useState(false);
-  const [reviewHeight, setReviewHeight] = useState(0);
   const [wallet, setWallet] = useState<StaffWallet | null>(null);
   const [movements, setMovements] = useState<StaffMovements | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -249,7 +248,7 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
           {self && <p role="alert">No podés ajustar tu propio saldo.</p>}
           {restored.error && <p className="form-error" role="alert">{restored.error}</p>}
           {notice && <p className="form-success" role="status">{notice}</p>}
-          <div className="staff-points-stage" style={review ? { minHeight: reviewHeight } : undefined}>
+          <div className="staff-points-stage">
           {review ? <div ref={confirmation} tabIndex={-1} className="staff-points-confirmation" role="group" aria-label="Confirmar ajuste">
             <h3>Confirmar ajuste</h3>
             <p>Usuario: <strong>{user.name}</strong> ({user.email})</p>
@@ -260,7 +259,6 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
             if (locked || review || loading || !wallet) return;
             const invalid = draftError;
             if (invalid) { setError(invalid); return; }
-            setReviewHeight(event.currentTarget.getBoundingClientRect().height);
             setError(""); setNotice(""); setReview(true);
           }}>
             <div role="group" aria-label="Tipo de ajuste" className="staff-points-direction">
@@ -288,10 +286,10 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
         </div>
         <div className="staff-modal-actions">
           {tab === "adjustment" && review ? <>
-            <button type="button" className="secondary-button" disabled={busy} onClick={() => setReview(false)}>Volver a editar</button>
-            <button type="button" className={direction === "add" ? "primary-button" : "danger-button"} disabled={busy || loading || self || !!restored.error} onClick={() => void submit()}>{busy ? "Procesando…" : "Confirmar ajuste"}</button>
-          </> : <button className="secondary-button" type="button" disabled={busy} onClick={() => { if (!posting.current) onClose(); }}>Cancelar</button>}
-          {tab === "adjustment" && !review && !attempt && <button type="submit" form="staff-points-form" className="primary-button" disabled={locked || loading || !wallet}>Revisar ajuste</button>}
+            <button type="button" className="secondary-button staff-points-footer-button" disabled={busy} onClick={() => setReview(false)}><span className="staff-points-button-label">Volver a editar</span><span className="staff-points-button-size" aria-hidden="true">Volver a editar</span></button>
+            <button type="button" className={`${direction === "add" ? "primary-button" : "danger-button"} staff-points-footer-button`} disabled={busy || loading || self || !!restored.error} onClick={() => void submit()}><span className="staff-points-button-label">{busy ? "Procesando…" : "Confirmar ajuste"}</span><span className="staff-points-button-size" aria-hidden="true">Confirmar ajuste</span></button>
+          </> : <button className={`secondary-button${tab === "adjustment" ? " staff-points-footer-button" : ""}`} type="button" disabled={busy} onClick={() => { if (!posting.current) onClose(); }}><span className="staff-points-button-label">{tab === "history" ? "Cerrar" : "Cancelar"}</span>{tab === "adjustment" && <span className="staff-points-button-size" aria-hidden="true">Volver a editar</span>}</button>}
+          {tab === "adjustment" && !review && !attempt && <button type="submit" form="staff-points-form" className="primary-button staff-points-footer-button" disabled={locked || loading || !wallet}><span className="staff-points-button-label">Revisar ajuste</span><span className="staff-points-button-size" aria-hidden="true">Confirmar ajuste</span></button>}
         </div>
       </div>
     </div>

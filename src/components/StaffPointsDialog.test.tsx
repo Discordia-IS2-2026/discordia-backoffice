@@ -47,17 +47,29 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("StaffPointsDialog", () => {
+  it("uses Cerrar in the history while keeping the form mounted but hidden", async () => {
+    const { onClose } = await open();
+    const form = screen.getByLabelText("Cantidad de puntos").closest("form")!;
+    fireEvent.click(screen.getByRole("tab", { name: "Historial de movimientos" }));
+    expect(form).toBeInTheDocument();
+    expect(form).not.toBeVisible();
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Historial de movimientos");
+    expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["25", "+25", "125 puntos", "primary-button"],
     ["-25", "−25", "75 puntos", "danger-button"],
   ])("replaces the form with a compact confirmation for %s and restores the draft on return", async (delta, signed, result, buttonClass) => {
     await open();
-    const form = screen.getByLabelText("Cantidad de puntos").closest("form")!;
-    vi.spyOn(form, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 360));
+    expect(screen.getByRole("button", { name: "Cancelar" }).querySelector(".staff-points-button-size")).toHaveTextContent("Volver a editar");
+    expect(screen.getByRole("button", { name: "Revisar ajuste" }).querySelector(".staff-points-button-size")).toHaveTextContent("Confirmar ajuste");
     review(delta, "Premio o corrección");
     const confirmation = screen.getByRole("group", { name: "Confirmar ajuste" });
     expect(confirmation).toHaveFocus();
-    expect(confirmation.closest(".staff-points-stage")).toHaveStyle({ minHeight: "360px" });
+    expect(confirmation.closest(".staff-points-stage")).not.toHaveAttribute("style");
     expect(screen.queryByLabelText("Cantidad de puntos")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Motivo")).not.toBeInTheDocument();
     expect(confirmation).toHaveTextContent(user.name);
@@ -68,8 +80,10 @@ describe("StaffPointsDialog", () => {
     expect(confirmation).toHaveTextContent("Premio o corrección");
     const confirmButton = screen.getByRole("button", { name: "Confirmar ajuste" });
     expect(confirmButton).toHaveClass(buttonClass);
+    expect(confirmButton.querySelector(".staff-points-button-size")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button", { name: "Volver a editar" }).querySelector(".staff-points-button-size")).toHaveTextContent("Volver a editar");
     const footer = within(confirmButton.parentElement!);
-    expect(footer.getAllByRole("button").map(button => button.textContent)).toEqual(["Volver a editar", "Confirmar ajuste"]);
+    expect(footer.getAllByRole("button").map(button => button.querySelector(".staff-points-button-label")?.textContent)).toEqual(["Volver a editar", "Confirmar ajuste"]);
     expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
     expect(mocks.adjust).not.toHaveBeenCalled();
     fireEvent.click(footer.getByRole("button", { name: "Volver a editar" }));
