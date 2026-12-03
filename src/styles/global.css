@@ -723,6 +723,64 @@ button .staff-spinner {
   gap: 6px;
 }
 
+.staff-users-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.staff-users-actions .secondary-button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.staff-users-table .staff-users-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.staff-users-own-account {
+  cursor: default;
+  user-select: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  width: 100%;
+  color: #9297a2;
+  font-size: 0.75rem;
+}
+
+.staff-users-actions-cell:has(.staff-users-own-account) {
+  text-align: center;
+}
+
+.staff-users-own-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  right: 0;
+  width: 240px;
+  padding: 8px 12px;
+  border: 1px solid #333742;
+  border-radius: 6px;
+  background: #171a20;
+  color: #f2f3f5;
+  white-space: normal;
+  z-index: 1;
+}
+
+.staff-users-own-account:hover .staff-users-own-tooltip,
+.staff-users-own-account:focus .staff-users-own-tooltip {
+  display: block;
+}
+
 .staff-modal-wide {
   max-width: 560px;
 }

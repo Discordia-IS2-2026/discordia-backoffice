@@ -280,8 +280,15 @@ describe("StaffUsersPage", () => {
     render(<StaffUsersPage />);
     await screen.findByText("Otro staff");
     const row = (name: string) => within(screen.getByText(name).closest("tr")!);
-    expect(row("Yo").getByRole("button", { name: "Ajustar puntos" })).toBeDisabled();
+    expect(row("Yo").queryByRole("button", { name: "Ajustar puntos" })).not.toBeInTheDocument();
+    const ownAccount = row("Yo").getByText("Cuenta propia");
+    expect(ownAccount).toHaveAttribute("tabindex", "0");
+    expect(ownAccount).toHaveAccessibleDescription("No puedes suspender tu propia cuenta ni modificar tus propios puntos");
+    expect(row("Yo").getAllByRole("cell")[5]).not.toHaveTextContent("—");
+    expect(row("Yo").queryByRole("button")).not.toBeInTheDocument();
     expect(row("Otro staff").getByRole("button", { name: "Ajustar puntos" })).toBeEnabled();
+    expect(row("Otro staff").getAllByRole("cell")[5]).not.toHaveTextContent("—");
+    expect(row("Cuenta suspendida").getByRole("button", { name: "Reactivar" })).toBeEnabled();
     expect(row("Cuenta suspendida").getByRole("link", { name: "Cuenta suspendida" })).toHaveAttribute("href", "/staff/users/suspended-1/dossier");
     fireEvent.click(row("Cuenta suspendida").getByRole("button", { name: "Ajustar puntos" }));
     expect(await screen.findByRole("dialog", { name: "Ajustar puntos" })).toHaveTextContent("Cuenta suspendida");

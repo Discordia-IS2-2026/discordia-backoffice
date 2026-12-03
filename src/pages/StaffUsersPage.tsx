@@ -209,6 +209,10 @@ export function StaffUsersPage() {
     row.role !== "staff" &&
     row.id !== currentStaff?.id;
 
+  const canAdjustPoints = (row: AdminUser) =>
+    currentStaff?.rol === "staff" &&
+    row.id.toLowerCase() !== currentStaff.id.toLowerCase();
+
   const openSuspend = (row: AdminUser) => {
     setSuspendTarget(row);
     setReason("");
@@ -409,55 +413,78 @@ export function StaffUsersPage() {
                       </span>
                     </td>
                     <td>{dateFormatter.format(new Date(user.created_at))}</td>
-                    <td>
-                      <div className="staff-actions">
-                        {canSuspend(user) ? (
-                          <button
-                            className="secondary-button staff-users-suspend"
-                            onClick={() => openSuspend(user)}
-                            type="button"
-                          >
-                            Suspender
-                          </button>
-                        ) : user.status === "suspended" ? (
-                          <button
-                            className="secondary-button staff-users-reactivate"
-                            onClick={() => openReactivate(user)}
-                            type="button"
-                          >
-                            Reactivar
-                          </button>
-                        ) : (
+                    <td className="staff-users-actions-cell">
+                      <div className="staff-actions staff-users-actions">
+                        {user.id.toLowerCase() === currentStaff?.id.toLowerCase() ? (
                           <span
-                            className="staff-users-no-action"
-                            aria-hidden="true"
+                            className="staff-users-own-account"
+                            tabIndex={0}
+                            aria-describedby={`own-account-${user.id}`}
                           >
-                            —
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <rect x="5" y="10" width="14" height="11" rx="2" />
+                              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                            </svg>
+                            Cuenta propia
+                            <span
+                              id={`own-account-${user.id}`}
+                              role="tooltip"
+                              className="staff-users-own-tooltip"
+                            >
+                              No puedes suspender tu propia cuenta ni modificar
+                              tus propios puntos
+                            </span>
                           </span>
-                        )}
-                        {currentStaff?.rol === "staff" && (
-                          <button
-                            className="secondary-button staff-users-suspend"
-                            type="button"
-                            disabled={
-                              user.id.toLowerCase() ===
-                              currentStaff.id.toLowerCase()
-                            }
-                            title={
-                              user.id.toLowerCase() ===
-                              currentStaff.id.toLowerCase()
-                                ? "No podés ajustar tu propio saldo"
-                                : undefined
-                            }
-                            onClick={() =>
-                              setPointsTarget({
-                                user,
-                                actorId: currentStaff.id,
-                              })
-                            }
-                          >
-                            Ajustar puntos
-                          </button>
+                        ) : (
+                          <>
+                            {canSuspend(user) ? (
+                              <button
+                                className="secondary-button staff-users-suspend"
+                                onClick={() => openSuspend(user)}
+                                type="button"
+                              >
+                                Suspender
+                              </button>
+                            ) : user.status === "suspended" ? (
+                              <button
+                                className="secondary-button staff-users-reactivate"
+                                onClick={() => openReactivate(user)}
+                                type="button"
+                              >
+                                Reactivar
+                              </button>
+                            ) : !canAdjustPoints(user) ? (
+                              <span
+                                className="staff-users-no-action"
+                                aria-hidden="true"
+                              >
+                                —
+                              </span>
+                            ) : null}
+                            {currentStaff && canAdjustPoints(user) && (
+                              <button
+                                className="secondary-button staff-users-suspend"
+                                type="button"
+                                onClick={() =>
+                                  setPointsTarget({
+                                    user,
+                                    actorId: currentStaff.id,
+                                  })
+                                }
+                              >
+                                Ajustar puntos
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </td>
