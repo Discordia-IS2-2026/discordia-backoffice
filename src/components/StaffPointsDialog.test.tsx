@@ -47,13 +47,45 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("StaffPointsDialog", () => {
+  it.each([
+    ["25", "+25", "125 puntos", "primary-button"],
+    ["-25", "−25", "75 puntos", "danger-button"],
+  ])("replaces the form with a compact confirmation for %s and restores the draft on return", async (delta, signed, result, buttonClass) => {
+    await open();
+    const form = screen.getByLabelText("Cantidad de puntos").closest("form")!;
+    vi.spyOn(form, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 360));
+    review(delta, "Premio o corrección");
+    const confirmation = screen.getByRole("group", { name: "Confirmar ajuste" });
+    expect(confirmation).toHaveFocus();
+    expect(confirmation.closest(".staff-points-stage")).toHaveStyle({ minHeight: "360px" });
+    expect(screen.queryByLabelText("Cantidad de puntos")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Motivo")).not.toBeInTheDocument();
+    expect(confirmation).toHaveTextContent(user.name);
+    expect(confirmation).toHaveTextContent(user.email);
+    expect(confirmation).toHaveTextContent("Saldo actual (puntos)100");
+    expect(confirmation).toHaveTextContent(`Ajuste (puntos)${signed}`);
+    expect(confirmation).toHaveTextContent(result);
+    expect(confirmation).toHaveTextContent("Premio o corrección");
+    const confirmButton = screen.getByRole("button", { name: "Confirmar ajuste" });
+    expect(confirmButton).toHaveClass(buttonClass);
+    const footer = within(confirmButton.parentElement!);
+    expect(footer.getAllByRole("button").map(button => button.textContent)).toEqual(["Volver a editar", "Confirmar ajuste"]);
+    expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+    expect(mocks.adjust).not.toHaveBeenCalled();
+    fireEvent.click(footer.getByRole("button", { name: "Volver a editar" }));
+    expect(screen.getByLabelText("Cantidad de puntos")).toHaveValue("25");
+    expect(screen.getByLabelText("Cantidad de puntos")).toHaveFocus();
+    expect(screen.getByLabelText("Motivo")).toHaveValue("Premio o corrección");
+    expect(screen.getByRole("button", { name: delta.startsWith("-") ? "Quitar puntos" : "Agregar puntos" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("refreshes in place using only the busy icon and preserves the tab, scroll and draft", async () => {
     const row = { id: "movement1", type: "COMPENSATION", delta: "100", balanceAfter: "100", version: "1", reason: "Anterior", actorId, createdAt: "2026-11-25T12:00:00Z" };
     mocks.movements.mockResolvedValue({ data: [row], nextCursor: null });
     await open();
     fireEvent.change(screen.getByLabelText("Cantidad de puntos"), { target: { value: "25" } });
     fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Borrador" } });
-    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Historial de movimientos" }));
     const table = screen.getByRole("table");
     const scroll = table.parentElement!;
     scroll.scrollTop = 80;
@@ -71,7 +103,7 @@ describe("StaffPointsDialog", () => {
     expect(screen.queryByText("Consultando Billing…")).not.toBeInTheDocument();
     expect(screen.getByText("100 puntos")).toBeInTheDocument();
     expect(screen.getByRole("table")).toBe(table);
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Historial");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Historial de movimientos");
     expect(mocks.wallet).toHaveBeenCalledTimes(2);
     await act(async () => pending.resolve({ userId: user.id, balance: "125", version: "2" }));
     expect(refresh).toBeEnabled();
@@ -110,7 +142,7 @@ describe("StaffPointsDialog", () => {
     const second = { data: [{ ...row, id: "movement2", version: "2", reason: "Segundo" }], nextCursor: null };
     mocks.movements.mockResolvedValueOnce(first).mockResolvedValueOnce(second).mockResolvedValueOnce(first).mockResolvedValueOnce(second);
     await open();
-    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Historial de movimientos" }));
     fireEvent.click(screen.getByRole("button", { name: "Cargar más movimientos" }));
     await screen.findByText("Segundo");
     fireEvent.click(screen.getByRole("button", { name: "Actualizar saldo e historial" }));
@@ -124,16 +156,24 @@ describe("StaffPointsDialog", () => {
   it("defaults to adjustment, previews both directions and preserves the draft and review between keyboard-accessible tabs", async () => {
     await open();
     const adjustmentTab = screen.getByRole("tab", { name: "Ajustar puntos" });
-    const historyTab = screen.getByRole("tab", { name: "Historial" });
+    const historyTab = screen.getByRole("tab", { name: "Historial de movimientos" });
     expect(adjustmentTab).toHaveAttribute("aria-selected", "true");
     fireEvent.change(screen.getByLabelText("Cantidad de puntos"), { target: { value: "25" } });
     expect(screen.getByText("125 puntos")).toBeInTheDocument();
+    const summary = within(screen.getByRole("group", { name: "Resumen del ajuste" }));
+    expect(summary.getByText("Saldo actual (puntos)").nextElementSibling).toHaveTextContent(/^100$/);
+    expect(summary.getByText("Ajuste (puntos)").nextElementSibling).toHaveTextContent(/^\+25$/);
+    expect(summary.getByText("Saldo resultante estimado").nextElementSibling).toHaveTextContent(/^125 puntos$/);
+    expect(screen.getByRole("button", { name: "Agregar puntos" })).toHaveTextContent("+ Agregar puntos");
     fireEvent.click(screen.getByRole("button", { name: "Quitar puntos" }));
     expect(screen.getByText("75 puntos")).toBeInTheDocument();
+    expect(summary.getByText("Ajuste (puntos)").nextElementSibling).toHaveTextContent(/^−25$/);
+    expect(screen.getByRole("button", { name: "Quitar puntos" })).toHaveTextContent("− Quitar puntos");
+    expect(screen.getByRole("button", { name: "Cancelar" }).parentElement).toBe(screen.getByRole("button", { name: "Revisar ajuste" }).parentElement);
     fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Corrección" } });
     fireEvent.keyDown(adjustmentTab, { key: "ArrowRight" });
     expect(historyTab).toHaveFocus();
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Historial");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Historial de movimientos");
     expect(screen.queryByRole("button", { name: "Revisar ajuste" })).not.toBeInTheDocument();
     fireEvent.keyDown(historyTab, { key: "Home" });
     expect(screen.getByLabelText("Cantidad de puntos")).toHaveValue("25");
@@ -142,7 +182,7 @@ describe("StaffPointsDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revisar ajuste" }));
     fireEvent.click(historyTab);
     fireEvent.click(adjustmentTab);
-    expect(screen.getByRole("group", { name: "Confirmar ajuste" })).toHaveTextContent("Quitar 25 puntos");
+    expect(screen.getByRole("group", { name: "Confirmar ajuste" })).toHaveTextContent("Ajuste (puntos)−25");
     expect(mocks.adjust).not.toHaveBeenCalled();
   });
 
@@ -155,24 +195,27 @@ describe("StaffPointsDialog", () => {
     expect(screen.queryByRole("button", { name: "Confirmar ajuste" })).not.toBeInTheDocument();
     review("-200");
     expect(screen.getByText("-100 puntos")).toBeInTheDocument();
-    expect(screen.getByText(/El saldo disponible no alcanza/)).toBeInTheDocument();
+    expect(screen.getByText("No puedes quitar más puntos de los disponibles.")).toBeInTheDocument();
     expect(mocks.adjust).not.toHaveBeenCalled();
   });
 
-  it("keeps the ascending ledger order, formats signed movements and shows known actor names without losing UUIDs", async () => {
+  it("keeps the ledger order and shows human-readable actors with UUIDs only in audit tooltips", async () => {
     const row = { id: "movement1", type: "COMPENSATION", delta: "100", balanceAfter: "100", version: "1", reason: "Primero", actorId, createdAt: "2026-11-25T12:00:00Z" };
     mocks.movements.mockResolvedValue({ data: [row, { ...row, id: "movement2", delta: "-25", balanceAfter: "75", version: "2", reason: "Segundo", actorId: anotherKey, createdAt: "2026-11-25T13:00:00Z" }], nextCursor: null });
     render(<StaffPointsDialog actorId={actorId} actorName="Moderador" user={user} onClose={vi.fn()} />);
     await screen.findByText("100 puntos");
-    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Historial de movimientos" }));
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(rows[1]).toHaveTextContent("Primero");
     expect(rows[2]).toHaveTextContent("Segundo");
     expect(within(rows[1]).getByText("+100")).toHaveClass("staff-points-positive", "staff-points-number");
     expect(within(rows[2]).getByText("-25")).toHaveClass("staff-points-negative", "staff-points-number");
-    expect(rows[1]).toHaveTextContent("Responsable: Moderador");
-    expect(rows[1]).toHaveTextContent(actorId);
-    expect(rows[2]).toHaveTextContent(anotherKey);
+    expect(rows[1]).toHaveTextContent("por Moderador");
+    expect(rows[1]).not.toHaveTextContent(actorId);
+    expect(rows[2]).not.toHaveTextContent(anotherKey);
+    expect(within(rows[1]).getByText("por Moderador")).toHaveAttribute("title", `Responsable: ${actorId}`);
+    expect(within(rows[2]).getByText("Responsable no disponible")).toHaveAttribute("title", `Responsable: ${anotherKey}`);
+    expect(within(rows[1]).getByText("Ajuste admin.")).toBeInTheDocument();
     expect(rows[1].querySelector("time")).toHaveAttribute("datetime", row.createdAt);
     expect(mocks.movements).toHaveBeenCalledTimes(1);
   });
@@ -195,7 +238,7 @@ describe("StaffPointsDialog", () => {
     await open();
     review("-25");
     expect(mocks.adjust).not.toHaveBeenCalled();
-    expect(screen.getByRole("group", { name: "Confirmar ajuste" })).toHaveTextContent("Quitar 25 puntos");
+    expect(screen.getByRole("group", { name: "Confirmar ajuste" })).toHaveTextContent("Ajuste (puntos)−25");
     expect(screen.getByRole("group", { name: "Confirmar ajuste" })).toHaveTextContent("Persona");
     expect(screen.getByRole("group", { name: "Confirmar ajuste" })).toHaveTextContent("Corrección justificada");
     mocks.wallet.mockResolvedValue({ userId: user.id, balance: "80", version: "3" });
@@ -243,7 +286,8 @@ describe("StaffPointsDialog", () => {
     fireEvent.click(screen.getByRole("presentation"));
     expect(mocks.adjust).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Volver a editar" })).toBeDisabled();
     await act(async () => pending.resolve());
   });
 
@@ -307,7 +351,7 @@ describe("StaffPointsDialog", () => {
     const row = { id: "movement1", type: "COMPENSATION", delta: "100", balanceAfter: "100", version: "1", reason: "Corrección", actorId, createdAt: "2026-11-25T12:00:00Z" };
     mocks.movements.mockResolvedValueOnce({ data: [row], nextCursor: "1" }).mockResolvedValueOnce({ data: [{ ...row, id: "movement2", reason: "Segundo", version: "2" }], nextCursor: null });
     await open();
-    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Historial de movimientos" }));
     fireEvent.click(screen.getByRole("button", { name: "Cargar más movimientos" }));
     await screen.findByText("Segundo");
     expect(screen.getByText("Corrección")).toBeInTheDocument();

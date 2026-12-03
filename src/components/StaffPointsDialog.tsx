@@ -8,7 +8,7 @@ import type { AdjustmentAttempt, StaffMovements, StaffWallet } from "../lib/staf
 interface Props { actorId: string; actorName?: string; user: { id: string; name: string; email: string }; onClose: () => void }
 const movementNames: Record<string, string> = {
   POINT_PURCHASE: "Compra de puntos", BOOST_PURCHASE: "Compra de boost", EMOJI_PURCHASE: "Compra de emoji",
-  PREMIUM_REWARD: "Recompensa Premium", COMPENSATION: "Ajuste administrativo",
+  PREMIUM_REWARD: "Recompensa Premium", COMPENSATION: "Ajuste admin.",
 };
 
 export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) {
@@ -24,6 +24,7 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
   const delta = direction === "remove" ? `-${amount}` : amount;
   const [reason, setReason] = useState(restored.attempt?.reason ?? "");
   const [review, setReview] = useState(false);
+  const [reviewHeight, setReviewHeight] = useState(0);
   const [wallet, setWallet] = useState<StaffWallet | null>(null);
   const [movements, setMovements] = useState<StaffMovements | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,6 +44,9 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
   const generation = useRef(0);
   const controller = useRef<AbortController>();
   const dialog = useRef<HTMLDivElement>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
+  const amountInput = useRef<HTMLInputElement>(null);
+  const wasReview = useRef(false);
   const cooldown = Math.max(0, Math.ceil(((attempt?.retryAt ?? 0) - now) / 1000));
   const queryCooldown = Math.max(0, Math.ceil((queryRetryAt - now) / 1000));
   const self = actorId.toLowerCase() === user.id.toLowerCase();
@@ -110,6 +114,12 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
     return () => { if (previous instanceof HTMLElement) previous.focus(); };
   }, []);
 
+  useEffect(() => {
+    if (review) confirmation.current?.focus({ preventScroll: true });
+    else if (wasReview.current) amountInput.current?.focus({ preventScroll: true });
+    wasReview.current = review;
+  }, [review]);
+
   async function loadMore() {
     if (!movements?.nextCursor || morePending.current || fetching.current || posting.current || queryRetryAt > Date.now()) return;
     morePending.current = true;
@@ -173,13 +183,21 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
   }
 
   const locked = busy || !!attempt || !!restored.error || self;
+  const balanceSummary = <div className="staff-points-preview" role="group" aria-label="Resumen del ajuste">
+    <dl>
+      <div><dt>Saldo actual (puntos)</dt><dd>{wallet ? formatPoints(wallet.balance) : "—"}</dd></div>
+      <div><dt>Ajuste (puntos)</dt><dd className={projectedBalance !== null ? direction === "add" ? "staff-points-positive" : "staff-points-negative" : undefined}>{projectedBalance !== null ? `${direction === "add" ? "+" : "−"}${formatPoints(amount)}` : "—"}</dd></div>
+      <div className="staff-points-result"><dt>Saldo resultante estimado</dt><dd className={projectedBalance !== null && projectedBalance < 0n ? "staff-points-negative" : undefined}><strong>{projectedBalance !== null ? `${projectedBalance.toLocaleString("es-AR")} puntos` : "—"}</strong></dd></div>
+    </dl>
+    {projectedBalance !== null && projectedBalance < 0n && <p className="staff-points-negative">No puedes quitar más puntos de los disponibles.</p>}
+  </div>;
   return (
     <div className="staff-modal-overlay" role="presentation">
       <div ref={dialog} tabIndex={-1} className="staff-modal staff-points-modal" role="dialog" aria-modal="true" aria-labelledby="staff-points-title"
         onKeyDown={event => {
           if (event.key === "Escape") { event.stopPropagation(); if (!posting.current) onClose(); }
           if (event.key === "Tab") {
-            const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), textarea:not(:disabled)') ?? []).filter(control => !control.closest('[hidden]'));
+            const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), textarea:not(:disabled), .staff-points-actor[tabindex="0"]') ?? []).filter(control => !control.closest('[hidden]'));
             if (!controls?.length) { event.preventDefault(); return; }
             const first = controls[0], last = controls[controls.length - 1];
             if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
@@ -207,18 +225,22 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
               const next = event.key === "Home" ? "adjustment" : event.key === "End" ? "history" : value === "adjustment" ? "history" : "adjustment";
               setTab(next); document.getElementById(`points-tab-${next}`)?.focus();
             }
-          }}>{value === "adjustment" ? "Ajustar puntos" : "Historial"}</button>)}
+          }}>{value === "adjustment" ? "Ajustar puntos" : "Historial de movimientos"}</button>)}
         </div>
+        <div className="staff-points-panels">
         <section id="points-panel-history" role="tabpanel" aria-labelledby="points-tab-history" hidden={tab !== "history"}>
-          <p className="staff-muted">Del más antiguo al más reciente, según el orden del ledger.</p>
+          <p className="staff-muted">Movimientos en orden cronológico.</p>
           {movements && <>
             {!movements.data.length ? <p className="staff-muted">Sin movimientos.</p> : <div className="staff-users-table-scroll">
               <table className="staff-users-table staff-points-history"><thead><tr><th scope="col">Fecha</th><th scope="col">Movimiento</th><th scope="col" className="staff-points-number">Puntos</th><th scope="col" className="staff-points-number">Saldo posterior</th><th scope="col">Motivo / responsable</th></tr></thead>
-                <tbody>{movements.data.map(row => <tr key={row.id}>
-                  <td><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" })}<small>{new Date(row.createdAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</small></time></td><td>{movementNames[row.type] ?? "Movimiento de puntos"}</td>
+                <tbody>{movements.data.map(row => {
+                  const responsible = row.actorId?.toLowerCase() === actorId.toLowerCase() ? actorName
+                    : row.actorId?.toLowerCase() === user.id.toLowerCase() ? user.name : undefined;
+                  return <tr key={row.id}>
+                  <td><time dateTime={row.createdAt} title={new Date(row.createdAt).toLocaleString("es-AR")}>{new Date(row.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" })}<small>{new Date(row.createdAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</small></time></td><td>{movementNames[row.type] ?? "Movimiento de puntos"}</td>
                   <td className={`staff-points-number ${BigInt(row.delta) > 0 ? "staff-points-positive" : "staff-points-negative"}`}>{BigInt(row.delta) > 0 ? "+" : ""}{formatPoints(row.delta)}</td><td className="staff-points-number">{formatPoints(row.balanceAfter)}</td>
-                  <td>{row.reason ?? "—"}{row.actorId && <small className="staff-points-actor">Responsable: {row.actorId.toLowerCase() === actorId.toLowerCase() && actorName ? <>{actorName}<span>{row.actorId}</span></> : row.actorId.toLowerCase() === user.id.toLowerCase() ? <>{user.name}<span>{row.actorId}</span></> : row.actorId}</small>}</td>
-                </tr>)}</tbody></table>
+                  <td>{row.reason ?? "—"}{row.actorId && <small className="staff-points-actor" title={`Responsable: ${row.actorId}`} tabIndex={0}>{responsible ? `por ${responsible}` : "Responsable no disponible"}</small>}</td>
+                </tr>; })}</tbody></table>
             </div>}
             {movements.nextCursor && <button className="secondary-button" disabled={loading || loadingMore || busy || queryCooldown > 0} onClick={() => void loadMore()} type="button">{loadingMore ? "Cargando…" : "Cargar más movimientos"}</button>}
           </>}
@@ -227,45 +249,48 @@ export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) 
           {self && <p role="alert">No podés ajustar tu propio saldo.</p>}
           {restored.error && <p className="form-error" role="alert">{restored.error}</p>}
           {notice && <p className="form-success" role="status">{notice}</p>}
-          <form id="staff-points-form" onSubmit={event => {
+          <div className="staff-points-stage" style={review ? { minHeight: reviewHeight } : undefined}>
+          {review ? <div ref={confirmation} tabIndex={-1} className="staff-points-confirmation" role="group" aria-label="Confirmar ajuste">
+            <h3>Confirmar ajuste</h3>
+            <p>Usuario: <strong>{user.name}</strong> ({user.email})</p>
+            {balanceSummary}
+            <div className="staff-points-confirmation-reason"><span className="staff-muted">Motivo</span><p>{reason.trim()}</p></div>
+          </div> : <form id="staff-points-form" onSubmit={event => {
             event.preventDefault();
             if (locked || review || loading || !wallet) return;
             const invalid = draftError;
             if (invalid) { setError(invalid); return; }
+            setReviewHeight(event.currentTarget.getBoundingClientRect().height);
             setError(""); setNotice(""); setReview(true);
           }}>
             <div role="group" aria-label="Tipo de ajuste" className="staff-points-direction">
-              <button type="button" aria-pressed={direction === "add"} disabled={locked || review} onClick={() => setDirection("add")}>Agregar puntos</button>
-              <button type="button" aria-pressed={direction === "remove"} disabled={locked || review} onClick={() => setDirection("remove")}>Quitar puntos</button>
+              <button type="button" aria-pressed={direction === "add"} disabled={locked || review} onClick={() => setDirection("add")}><span aria-hidden="true">+</span> Agregar puntos</button>
+              <button type="button" aria-pressed={direction === "remove"} disabled={locked || review} onClick={() => setDirection("remove")}><span aria-hidden="true">−</span> Quitar puntos</button>
             </div>
             <label className="staff-modal-field">Cantidad de puntos
-              <input value={amount} disabled={locked || review} inputMode="numeric" onChange={event => setAmount(event.target.value)} placeholder="100" aria-describedby="points-amount-hint" />
+              <input ref={amountInput} value={amount} disabled={locked || review} inputMode="numeric" onChange={event => setAmount(event.target.value)} placeholder="100" aria-describedby="points-amount-hint" />
             </label>
             <p id="points-amount-hint" className="staff-muted">Ingresá una cantidad positiva. Máximo 50.000 por operación.</p>
-            {projectedBalance !== null && <p className={`staff-points-preview ${projectedBalance < 0n ? "staff-points-negative" : ""}`}>Saldo estimado: <strong>{projectedBalance.toLocaleString("es-AR")} puntos</strong>{projectedBalance < 0n && <span>El saldo disponible no alcanza. Billing validará el saldo al confirmar.</span>}</p>}
+            {balanceSummary}
             <label className="staff-modal-field">Motivo
               <textarea value={reason} disabled={locked || review} maxLength={500} rows={3} onChange={event => setReason(event.target.value)} />
             </label>
-            {review && !attempt && <div className="staff-points-confirmation" role="group" aria-label="Confirmar ajuste">
-              <h3>Confirmar ajuste</h3>
-              <p>Usuario: <strong>{user.name}</strong> ({user.email})</p>
-              <p><strong>{delta.startsWith("-") ? "Quitar" : "Agregar"} {formatPoints(delta.replace(/^-/, ""))} puntos</strong></p>
-              <p>Motivo: {reason.trim()}</p>
-              <div className="staff-modal-actions">
-                <button type="button" className="secondary-button" disabled={busy} onClick={() => setReview(false)}>Volver a editar</button>
-                <button type="button" className="danger-button" disabled={busy || loading || self || !!restored.error} onClick={() => void submit()}>Confirmar ajuste</button>
-              </div>
-            </div>}
-          </form>
+          </form>}
+          </div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          {attempt && <>
+          {attempt && !review && <>
             <p className="staff-muted">Operación conservada: {attempt.delta} puntos. Motivo: {attempt.reason}. Reintentar utiliza la misma clave, sin duplicar un ajuste confirmado.</p>
             <button type="button" className="primary-button" disabled={busy || loading || cooldown > 0 || self || !!restored.error} onClick={() => void submit()}>
               {busy ? "Procesando…" : cooldown > 0 ? `Reintentar en ${cooldown} s` : "Reintentar misma operación"}
             </button>
           </>}
         </section>
-        <div className="staff-modal-actions"><button className="secondary-button" type="button" disabled={busy} onClick={() => { if (!posting.current) onClose(); }}>Cancelar</button>
+        </div>
+        <div className="staff-modal-actions">
+          {tab === "adjustment" && review ? <>
+            <button type="button" className="secondary-button" disabled={busy} onClick={() => setReview(false)}>Volver a editar</button>
+            <button type="button" className={direction === "add" ? "primary-button" : "danger-button"} disabled={busy || loading || self || !!restored.error} onClick={() => void submit()}>{busy ? "Procesando…" : "Confirmar ajuste"}</button>
+          </> : <button className="secondary-button" type="button" disabled={busy} onClick={() => { if (!posting.current) onClose(); }}>Cancelar</button>}
           {tab === "adjustment" && !review && !attempt && <button type="submit" form="staff-points-form" className="primary-button" disabled={locked || loading || !wallet}>Revisar ajuste</button>}
         </div>
       </div>

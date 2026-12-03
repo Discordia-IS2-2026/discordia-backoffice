@@ -786,15 +786,20 @@ button .staff-spinner {
 }
 
 .staff-points-modal {
-  max-width: 560px;
+  max-width: 660px;
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
 
 .staff-points-modal section { margin-top: 16px; }
+.staff-points-panels { display: grid; }
+.staff-points-panels > section { grid-area: 1 / 1; min-width: 0; }
+.staff-points-panels > section[hidden] { display: block; visibility: hidden; pointer-events: none; }
 .staff-points-modal h3 { font-size: 0.9rem; }
-.staff-points-modal .staff-modal-actions { flex-wrap: wrap; }
+.staff-points-modal .staff-modal-actions { flex-wrap: nowrap; align-items: center; }
+.staff-points-modal .staff-modal-actions .primary-button,
+.staff-points-modal .staff-modal-actions .secondary-button { width: auto; min-height: 40px; margin: 0; }
 .staff-points-balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #333742; border-radius: 8px; background: #111318; }
 .staff-points-balance strong { display: block; margin-top: 4px; font-size: 1.15rem; }
 .staff-points-balance .staff-muted { font-size: 0.75rem; }
@@ -804,16 +809,25 @@ button .staff-spinner {
 @media (prefers-reduced-motion: reduce) {
   .staff-points-refresh-spinning { animation: none; }
 }
-.staff-points-tabs { display: flex; gap: 16px; margin-top: 16px; border-bottom: 1px solid #333742; }
-.staff-points-tabs button { padding: 8px 0; border-bottom: 2px solid transparent; font-size: 0.8rem; color: #9297a2; }
+.staff-points-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; border-bottom: 1px solid #333742; }
+.staff-points-tabs button { min-width: 0; padding: 10px 4px; border-bottom: 2px solid transparent; font-size: 0.8rem; color: #9297a2; }
 .staff-points-tabs button[aria-selected="true"] { border-color: #777bf0; color: #f2f3f5; }
 .staff-points-tabs button:hover { color: #f2f3f5; }
 .staff-points-tabs button:focus-visible, .staff-points-direction button:focus-visible { outline: 2px solid #777bf0; outline-offset: 2px; }
 .staff-points-direction { display: flex; gap: 6px; border: 1px solid #333742; padding: 4px; border-radius: 6px; background: #111318; }
 .staff-points-direction button { flex: 1; min-height: 36px; padding: 6px 10px; border-radius: 4px; font-size: 0.8rem; color: #9297a2; }
 .staff-points-direction button[aria-pressed="true"] { background: #282c34; color: #f2f3f5; }
-.staff-points-preview { margin: 0; padding: 8px 10px; border-radius: 6px; background: #111318; font-size: 0.8rem; }
-.staff-points-preview span { display: block; margin-top: 4px; }
+.staff-points-direction button:first-child[aria-pressed="true"] { color: #7bd88f; box-shadow: inset 0 0 0 1px #7bd88f; }
+.staff-points-direction button:last-child[aria-pressed="true"] { color: #f08d91; box-shadow: inset 0 0 0 1px #f08d91; }
+.staff-points-direction button span { font-size: 1rem; margin-right: 4px; }
+.staff-points-preview { margin: 0; padding: 12px 14px; border: 1px solid #333742; border-radius: 6px; background: #111318; font-size: 0.8rem; }
+.staff-points-preview dl { display: grid; gap: 10px; margin: 0; }
+.staff-points-preview dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.staff-points-preview dt { color: #9297a2; }
+.staff-points-preview dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.staff-points-preview .staff-points-result { padding-top: 10px; border-top: 1px solid #333742; }
+.staff-points-preview .staff-points-result dt { color: #f2f3f5; }
+.staff-points-preview p { margin: 8px 0 0; }
 .staff-points-adjustment form > .staff-muted { margin: 0; font-size: 0.75rem; }
 .staff-points-adjustment form { display: grid; gap: 10px; }
 .staff-points-adjustment input {
@@ -827,16 +841,24 @@ button .staff-spinner {
   font: inherit;
 }
 .staff-points-adjustment textarea { box-sizing: border-box; }
-.staff-points-confirmation { border: 1px solid #4e5058; padding: 12px; border-radius: 8px; }
+.staff-points-confirmation > h3 { margin: 0 0 10px; }
 .staff-points-confirmation p { white-space: pre-wrap; }
-.staff-points-actor { display: block; color: #9297a2; margin-top: 4px; }
-.staff-points-actor span { display: block; font-size: 0.65rem; }
+.staff-points-confirmation-reason { margin-top: 16px; font-size: 0.8rem; }
+.staff-points-confirmation-reason p { margin: 6px 0 0; }
+.staff-points-actor { display: block; color: #9297a2; margin-top: 8px; line-height: 1.5; }
+.staff-points-actor:focus-visible { outline: 2px solid #777bf0; outline-offset: 2px; }
 .staff-points-modal .staff-users-table-scroll { max-height: 260px; }
-.staff-points-history th { white-space: nowrap; word-break: normal; }
-.staff-points-history td { vertical-align: top; font-size: 0.75rem; }
+.staff-points-history { table-layout: fixed; }
+.staff-points-history th:nth-child(1) { width: 15%; }
+.staff-points-history th:nth-child(2) { width: 18%; }
+.staff-points-history th:nth-child(3) { width: 12%; }
+.staff-points-history th:nth-child(4) { width: 18%; }
+.staff-points-history th:nth-child(5) { width: 37%; }
+.staff-points-modal .staff-points-history th { padding: 12px 8px; white-space: normal; word-break: normal; }
+.staff-points-modal .staff-points-history td { padding: 14px 8px; vertical-align: top; font-size: 0.8rem; line-height: 1.5; overflow-wrap: anywhere; }
 .staff-points-history time { white-space: nowrap; }
-.staff-points-history time small { display: block; margin-top: 4px; color: #9297a2; }
-.staff-points-history .staff-points-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.staff-points-history time small { display: block; margin-top: 6px; font-size: 0.75rem; color: #9297a2; }
+.staff-points-history .staff-points-number { text-align: right; font-variant-numeric: tabular-nums; }
 .staff-points-positive { color: #7bd88f; }
 .staff-points-negative { color: #f08d91; }
 .staff-points-modal button:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -844,6 +866,7 @@ button .staff-spinner {
 @media (max-width: 600px) {
   .staff-points-modal { padding: 16px; }
   .staff-points-modal .staff-modal-subtitle { overflow-wrap: anywhere; }
+  .staff-points-history { min-width: 560px; }
 }
 
 .staff-incident-form {
