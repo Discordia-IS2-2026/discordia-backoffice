@@ -5,25 +5,30 @@ import {
 } from "../lib/staffPointsApi";
 import type { AdjustmentAttempt, StaffMovements, StaffWallet } from "../lib/staffPointsApi";
 
-interface Props { actorId: string; user: { id: string; name: string; email: string }; onClose: () => void }
+interface Props { actorId: string; actorName?: string; user: { id: string; name: string; email: string }; onClose: () => void }
 const movementNames: Record<string, string> = {
   POINT_PURCHASE: "Compra de puntos", BOOST_PURCHASE: "Compra de boost", EMOJI_PURCHASE: "Compra de emoji",
   PREMIUM_REWARD: "Recompensa Premium", COMPENSATION: "Ajuste administrativo",
 };
 
-export function StaffPointsDialog({ actorId, user, onClose }: Props) {
+export function StaffPointsDialog({ actorId, actorName, user, onClose }: Props) {
   const storageKey = attemptStorageKey(actorId, user.id);
   const [restored] = useState(() => {
     try { return { attempt: readAttempt(storageKey), error: "" }; }
     catch { return { attempt: null, error: "No pudimos leer la operación guardada. No se enviarán ajustes; recuperá el almacenamiento de esta pestaña antes de continuar." }; }
   });
   const [attempt, setAttempt] = useState<AdjustmentAttempt | null>(restored.attempt);
-  const [delta, setDelta] = useState(restored.attempt?.delta ?? "");
+  const [amount, setAmount] = useState(restored.attempt?.delta.replace(/^-/, "") ?? "");
+  const [direction, setDirection] = useState<"add" | "remove">(restored.attempt?.delta.startsWith("-") ? "remove" : "add");
+  const [tab, setTab] = useState<"adjustment" | "history">("adjustment");
+  const delta = direction === "remove" ? `-${amount}` : amount;
   const [reason, setReason] = useState(restored.attempt?.reason ?? "");
   const [review, setReview] = useState(false);
   const [wallet, setWallet] = useState<StaffWallet | null>(null);
   const [movements, setMovements] = useState<StaffMovements | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const loading = isLoading || isRefreshing;
   const [loadingMore, setLoadingMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(restored.attempt ? "Hay un ajuste sin resultado confirmado. Reintentá la misma operación para recuperar su resultado; consultar el saldo no confirma este ajuste." : "");
@@ -41,6 +46,9 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
   const cooldown = Math.max(0, Math.ceil(((attempt?.retryAt ?? 0) - now) / 1000));
   const queryCooldown = Math.max(0, Math.ceil((queryRetryAt - now) / 1000));
   const self = actorId.toLowerCase() === user.id.toLowerCase();
+  const draftError = !/^[1-9]\d*$/.test(amount) ? validateAdjustment("0", reason) : validateAdjustment(delta, reason);
+  const projectedBalance = wallet && /^[1-9]\d*$/.test(amount) && BigInt(amount) <= 50000n
+    ? BigInt(wallet.balance) + BigInt(delta) : null;
 
   async function refresh() {
     if (fetching.current || posting.current || queryRetryAt > Date.now()) return;
@@ -49,12 +57,19 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
-    setLoading(true);
+    setIsLoading(!wallet);
+    setIsRefreshing(!!wallet);
     setLoadError("");
     try {
-      const [nextWallet, nextMovements] = await Promise.all([
+      const [nextWallet, firstPage] = await Promise.all([
         getStaffWallet(user.id, request.signal), getStaffMovements(user.id, undefined, request.signal),
       ]);
+      // Refresh the loaded depth instead of collapsing a paginated history to its first page.
+      let nextMovements = firstPage;
+      while (nextMovements.nextCursor && nextMovements.data.length < (movements?.data.length ?? 0)) {
+        const page = await getStaffMovements(user.id, nextMovements.nextCursor, request.signal);
+        nextMovements = { data: [...nextMovements.data, ...page.data], nextCursor: page.nextCursor };
+      }
       if (alive.current && seq === generation.current) { setWallet(nextWallet); setMovements(nextMovements); }
     } catch (caught) {
       if (alive.current && seq === generation.current) {
@@ -65,7 +80,7 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
     } finally {
       if (seq === generation.current) {
         fetching.current = false;
-        if (alive.current) setLoading(false);
+        if (alive.current) { setIsLoading(false); setIsRefreshing(false); }
       }
     }
   }
@@ -115,7 +130,7 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
 
   async function submit() {
     if (posting.current || fetching.current || self || restored.error || cooldown > 0) return;
-    const invalid = validateAdjustment(delta, reason);
+    const invalid = draftError;
     if (invalid) { setError(invalid); return; }
     posting.current = true;
     setBusy(true);
@@ -136,7 +151,7 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
       succeeded = true;
       clearAttempt(storageKey, operation.key);
       if (alive.current) {
-        setAttempt(null); setReview(false); setDelta(""); setReason("");
+        setAttempt(null); setReview(false); setAmount(""); setDirection("add"); setReason("");
         setNotice("Ajuste confirmado. El saldo y el historial se consultan nuevamente en Billing.");
       }
     } catch (caught) {
@@ -164,7 +179,7 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
         onKeyDown={event => {
           if (event.key === "Escape") { event.stopPropagation(); if (!posting.current) onClose(); }
           if (event.key === "Tab") {
-            const controls = dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled)');
+            const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), textarea:not(:disabled)') ?? []).filter(control => !control.closest('[hidden]'));
             if (!controls?.length) { event.preventDefault(); return; }
             const first = controls[0], last = controls[controls.length - 1];
             if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
@@ -174,37 +189,60 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
         <h2 id="staff-points-title">Ajustar puntos</h2>
         <p className="staff-modal-subtitle"><strong>{user.name}</strong> · {user.email}</p>
         <section aria-label="Saldo e historial">
-          <p aria-live="polite">Saldo {loadError ? "consultado anteriormente" : "actual"}: <strong>{wallet ? `${formatPoints(wallet.balance)} puntos` : "Sin consultar"}</strong></p>
-          <button className="secondary-button" type="button" disabled={loading || busy || queryCooldown > 0} onClick={() => void refresh()}>Actualizar saldo e historial{queryCooldown > 0 ? ` (en ${queryCooldown} s)` : ""}</button>
-          {loading && <p role="status">Consultando Billing…</p>}
-          {loadError && <p className="form-error" role="alert">{loadError}</p>}
+          <div className="staff-points-balance">
+            <div aria-live="polite"><span className="staff-muted">Saldo actual</span><strong>{wallet ? `${formatPoints(wallet.balance)} puntos` : "Sin consultar"}</strong></div>
+            <button className="secondary-button staff-points-refresh" type="button" aria-label="Actualizar saldo e historial" aria-busy={isRefreshing} title="Actualizar saldo e historial" disabled={loading || busy || queryCooldown > 0} onClick={() => void refresh()}>
+              <svg className={isRefreshing ? "staff-points-refresh-spinning" : undefined} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1" /></svg>
+              {queryCooldown > 0 ? `${queryCooldown} s` : "Actualizar"}
+            </button>
+          </div>
+          {isLoading && <p role="status">Consultando Billing…</p>}
+          {wallet ? <p className="staff-points-refresh-notice" role={loadError ? "alert" : undefined} title={loadError || undefined}>{loadError || "\u00a0"}</p>
+            : loadError && <p className="form-error" role="alert">{loadError}</p>}
+        </section>
+        <div role="tablist" aria-label="Administración de puntos" className="staff-points-tabs">
+          {(["adjustment", "history"] as const).map(value => <button key={value} id={`points-tab-${value}`} type="button" role="tab" aria-selected={tab === value} aria-controls={`points-panel-${value}`} tabIndex={tab === value ? 0 : -1} onClick={() => setTab(value)} onKeyDown={event => {
+            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+              event.preventDefault();
+              const next = event.key === "Home" ? "adjustment" : event.key === "End" ? "history" : value === "adjustment" ? "history" : "adjustment";
+              setTab(next); document.getElementById(`points-tab-${next}`)?.focus();
+            }
+          }}>{value === "adjustment" ? "Ajustar puntos" : "Historial"}</button>)}
+        </div>
+        <section id="points-panel-history" role="tabpanel" aria-labelledby="points-tab-history" hidden={tab !== "history"}>
+          <p className="staff-muted">Del más antiguo al más reciente, según el orden del ledger.</p>
           {movements && <>
-            <h3>Movimientos</h3>
             {!movements.data.length ? <p className="staff-muted">Sin movimientos.</p> : <div className="staff-users-table-scroll">
-              <table className="staff-users-table"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Puntos</th><th>Saldo posterior</th><th>Motivo / responsable</th></tr></thead>
+              <table className="staff-users-table staff-points-history"><thead><tr><th scope="col">Fecha</th><th scope="col">Movimiento</th><th scope="col" className="staff-points-number">Puntos</th><th scope="col" className="staff-points-number">Saldo posterior</th><th scope="col">Motivo / responsable</th></tr></thead>
                 <tbody>{movements.data.map(row => <tr key={row.id}>
-                  <td>{new Date(row.createdAt).toLocaleString("es-AR")}</td><td>{movementNames[row.type] ?? "Movimiento de puntos"}</td>
-                  <td>{BigInt(row.delta) > 0 ? "+" : ""}{formatPoints(row.delta)}</td><td>{formatPoints(row.balanceAfter)}</td>
-                  <td>{row.reason ?? "—"}{row.actorId && <small className="staff-points-actor">Responsable: {row.actorId}</small>}</td>
+                  <td><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" })}<small>{new Date(row.createdAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</small></time></td><td>{movementNames[row.type] ?? "Movimiento de puntos"}</td>
+                  <td className={`staff-points-number ${BigInt(row.delta) > 0 ? "staff-points-positive" : "staff-points-negative"}`}>{BigInt(row.delta) > 0 ? "+" : ""}{formatPoints(row.delta)}</td><td className="staff-points-number">{formatPoints(row.balanceAfter)}</td>
+                  <td>{row.reason ?? "—"}{row.actorId && <small className="staff-points-actor">Responsable: {row.actorId.toLowerCase() === actorId.toLowerCase() && actorName ? <>{actorName}<span>{row.actorId}</span></> : row.actorId.toLowerCase() === user.id.toLowerCase() ? <>{user.name}<span>{row.actorId}</span></> : row.actorId}</small>}</td>
                 </tr>)}</tbody></table>
             </div>}
             {movements.nextCursor && <button className="secondary-button" disabled={loading || loadingMore || busy || queryCooldown > 0} onClick={() => void loadMore()} type="button">{loadingMore ? "Cargando…" : "Cargar más movimientos"}</button>}
           </>}
         </section>
-        <section className="staff-points-adjustment" aria-label="Nuevo ajuste">
+        <section id="points-panel-adjustment" role="tabpanel" aria-labelledby="points-tab-adjustment" hidden={tab !== "adjustment"} className="staff-points-adjustment">
           {self && <p role="alert">No podés ajustar tu propio saldo.</p>}
           {restored.error && <p className="form-error" role="alert">{restored.error}</p>}
           {notice && <p className="form-success" role="status">{notice}</p>}
-          <form onSubmit={event => {
+          <form id="staff-points-form" onSubmit={event => {
             event.preventDefault();
-            const invalid = validateAdjustment(delta, reason);
+            if (locked || review || loading || !wallet) return;
+            const invalid = draftError;
             if (invalid) { setError(invalid); return; }
             setError(""); setNotice(""); setReview(true);
           }}>
+            <div role="group" aria-label="Tipo de ajuste" className="staff-points-direction">
+              <button type="button" aria-pressed={direction === "add"} disabled={locked || review} onClick={() => setDirection("add")}>Agregar puntos</button>
+              <button type="button" aria-pressed={direction === "remove"} disabled={locked || review} onClick={() => setDirection("remove")}>Quitar puntos</button>
+            </div>
             <label className="staff-modal-field">Cantidad de puntos
-              <input value={delta} disabled={locked || review} inputMode="text" onChange={event => setDelta(event.target.value)} placeholder="100 o -100" />
+              <input value={amount} disabled={locked || review} inputMode="numeric" onChange={event => setAmount(event.target.value)} placeholder="100" aria-describedby="points-amount-hint" />
             </label>
-            <p className="staff-muted">Positivo para agregar, negativo para quitar. Máximo 50.000 por operación.</p>
+            <p id="points-amount-hint" className="staff-muted">Ingresá una cantidad positiva. Máximo 50.000 por operación.</p>
+            {projectedBalance !== null && <p className={`staff-points-preview ${projectedBalance < 0n ? "staff-points-negative" : ""}`}>Saldo estimado: <strong>{projectedBalance.toLocaleString("es-AR")} puntos</strong>{projectedBalance < 0n && <span>El saldo disponible no alcanza. Billing validará el saldo al confirmar.</span>}</p>}
             <label className="staff-modal-field">Motivo
               <textarea value={reason} disabled={locked || review} maxLength={500} rows={3} onChange={event => setReason(event.target.value)} />
             </label>
@@ -213,10 +251,11 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
               <p>Usuario: <strong>{user.name}</strong> ({user.email})</p>
               <p><strong>{delta.startsWith("-") ? "Quitar" : "Agregar"} {formatPoints(delta.replace(/^-/, ""))} puntos</strong></p>
               <p>Motivo: {reason.trim()}</p>
-              <button type="button" className="secondary-button" disabled={busy} onClick={() => setReview(false)}>Volver a editar</button>
-              <button type="button" className="danger-button" disabled={busy || loading || self || !!restored.error} onClick={() => void submit()}>Confirmar ajuste</button>
+              <div className="staff-modal-actions">
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => setReview(false)}>Volver a editar</button>
+                <button type="button" className="danger-button" disabled={busy || loading || self || !!restored.error} onClick={() => void submit()}>Confirmar ajuste</button>
+              </div>
             </div>}
-            {!review && !attempt && <button type="submit" className="primary-button" disabled={locked || loading || !wallet}>Revisar ajuste</button>}
           </form>
           {error && <p className="form-error" role="alert">{error}</p>}
           {attempt && <>
@@ -226,7 +265,9 @@ export function StaffPointsDialog({ actorId, user, onClose }: Props) {
             </button>
           </>}
         </section>
-        <div className="staff-modal-actions"><button className="secondary-button" type="button" disabled={busy} onClick={() => { if (!posting.current) onClose(); }}>Cerrar</button></div>
+        <div className="staff-modal-actions"><button className="secondary-button" type="button" disabled={busy} onClick={() => { if (!posting.current) onClose(); }}>Cancelar</button>
+          {tab === "adjustment" && !review && !attempt && <button type="submit" form="staff-points-form" className="primary-button" disabled={locked || loading || !wallet}>Revisar ajuste</button>}
+        </div>
       </div>
     </div>
   );

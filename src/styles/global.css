@@ -786,17 +786,35 @@ button .staff-spinner {
 }
 
 .staff-points-modal {
-  max-width: 800px;
+  max-width: 560px;
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
 
-.staff-points-modal section { margin-top: 20px; }
+.staff-points-modal section { margin-top: 16px; }
 .staff-points-modal h3 { font-size: 0.9rem; }
-.staff-points-modal button { margin-top: 8px; }
 .staff-points-modal .staff-modal-actions { flex-wrap: wrap; }
-.staff-points-adjustment { border-top: 1px solid #333742; padding-top: 20px; }
+.staff-points-balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #333742; border-radius: 8px; background: #111318; }
+.staff-points-balance strong { display: block; margin-top: 4px; font-size: 1.15rem; }
+.staff-points-balance .staff-muted { font-size: 0.75rem; }
+.staff-points-refresh { min-height: 32px; padding: 6px 8px; gap: 6px; font-size: 0.75rem; flex-shrink: 0; }
+.staff-points-refresh-spinning { animation: staff-spin 1s linear infinite; }
+.staff-points-refresh-notice { height: 1.2rem; line-height: 1.2rem; margin: 4px 0 0; font-size: 0.75rem; color: #9297a2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .staff-points-refresh-spinning { animation: none; }
+}
+.staff-points-tabs { display: flex; gap: 16px; margin-top: 16px; border-bottom: 1px solid #333742; }
+.staff-points-tabs button { padding: 8px 0; border-bottom: 2px solid transparent; font-size: 0.8rem; color: #9297a2; }
+.staff-points-tabs button[aria-selected="true"] { border-color: #777bf0; color: #f2f3f5; }
+.staff-points-tabs button:hover { color: #f2f3f5; }
+.staff-points-tabs button:focus-visible, .staff-points-direction button:focus-visible { outline: 2px solid #777bf0; outline-offset: 2px; }
+.staff-points-direction { display: flex; gap: 6px; border: 1px solid #333742; padding: 4px; border-radius: 6px; background: #111318; }
+.staff-points-direction button { flex: 1; min-height: 36px; padding: 6px 10px; border-radius: 4px; font-size: 0.8rem; color: #9297a2; }
+.staff-points-direction button[aria-pressed="true"] { background: #282c34; color: #f2f3f5; }
+.staff-points-preview { margin: 0; padding: 8px 10px; border-radius: 6px; background: #111318; font-size: 0.8rem; }
+.staff-points-preview span { display: block; margin-top: 4px; }
+.staff-points-adjustment form > .staff-muted { margin: 0; font-size: 0.75rem; }
 .staff-points-adjustment form { display: grid; gap: 10px; }
 .staff-points-adjustment input {
   width: 100%;
@@ -811,8 +829,16 @@ button .staff-spinner {
 .staff-points-adjustment textarea { box-sizing: border-box; }
 .staff-points-confirmation { border: 1px solid #4e5058; padding: 12px; border-radius: 8px; }
 .staff-points-confirmation p { white-space: pre-wrap; }
-.staff-points-confirmation button { margin-right: 8px; }
 .staff-points-actor { display: block; color: #9297a2; margin-top: 4px; }
+.staff-points-actor span { display: block; font-size: 0.65rem; }
+.staff-points-modal .staff-users-table-scroll { max-height: 260px; }
+.staff-points-history th { white-space: nowrap; word-break: normal; }
+.staff-points-history td { vertical-align: top; font-size: 0.75rem; }
+.staff-points-history time { white-space: nowrap; }
+.staff-points-history time small { display: block; margin-top: 4px; color: #9297a2; }
+.staff-points-history .staff-points-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.staff-points-positive { color: #7bd88f; }
+.staff-points-negative { color: #f08d91; }
 .staff-points-modal button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 @media (max-width: 600px) {

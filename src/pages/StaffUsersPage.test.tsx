@@ -294,7 +294,7 @@ describe("StaffUsersPage", () => {
     expect(await screen.findByRole("dialog", { name: "Ajustar puntos" })).toHaveTextContent("Cuenta suspendida");
     expect(await screen.findByText("100 puntos")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Actualizar ahora" })).toBeDisabled();
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Ajustar puntos" })).getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Ajustar puntos" })).getByRole("button", { name: "Cancelar" }));
     expect(screen.getByRole("button", { name: "Actualizar ahora" })).toBeEnabled();
     expect(mockPost).not.toHaveBeenCalled();
   });

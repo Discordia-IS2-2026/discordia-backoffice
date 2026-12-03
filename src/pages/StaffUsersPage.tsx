@@ -520,6 +520,7 @@ export function StaffUsersPage() {
           <StaffPointsDialog
             key={`${currentStaff.id}:${pointsTarget.user.id}`}
             actorId={currentStaff.id}
+            actorName={currentStaff.name}
             user={pointsTarget.user}
             onClose={() => setPointsTarget(null)}
           />
