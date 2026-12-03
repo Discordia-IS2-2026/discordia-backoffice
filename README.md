@@ -1,5 +1,54 @@
 # discordia-backoffice
 
+## Validaciones y CI
+
+Se utiliza Node.js 24, declarado en `.node-version`, siguiendo la línea de Node
+de Web. No había una versión de Node ni un workflow de CI declarados previamente.
+Si usás nvm: `nvm install "$(cat .node-version)"` y
+`nvm use "$(cat .node-version)"`. Las dependencias se fijan en
+`package-lock.json` (lockfile v3); no se necesita instalar herramientas globales.
+
+Desde la raíz de este repositorio, ejecutar en este orden:
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+- Lint usa ESLint y su configuración existente `.eslintrc.cjs`.
+- TypeScript verifica sin emitir archivos el alcance definido en `tsconfig.json`,
+  incluyendo los tests de `src`. El build también verifica TypeScript antes de Vite.
+- `npm test` ejecuta `vitest run`, sin modo interactivo, con jsdom. Las APIs se
+  simulan en las pruebas: no requieren servicios desplegados, bases reales,
+  credenciales ni variables de producción.
+- El build genera `dist/`, ignorado por Git. No publica ni despliega la aplicación.
+- `npm run test:coverage` está disponible como comprobación adicional local;
+  no hay un umbral de cobertura configurado y no forma parte del check obligatorio.
+- No hay formateador ni script de comprobación de formato configurados. Por eso
+  CI no incluye una comprobación de formato. Como mejora separada se
+  puede acordar incorporar Prettier, su configuración y `format:check`, revisando
+  antes los cambios de formato que produciría sobre el código existente.
+
+`.github/workflows/ci.yml` sigue las convenciones del workflow de Web:
+checkout/setup-node v4, versión desde archivo, caché de npm y `npm ci`.
+Se ejecuta en cada push y pull request, con permiso de lectura de contenido,
+sin credenciales Git persistentes, timeout de 15 minutos y cancelación de
+ejecuciones obsoletas para la misma referencia. No usa secretos ni servicios
+externos de Discordia; solo necesita descargar dependencias y acciones públicas.
+Todos los pasos son obligatorios: un fallo impide que el job pase.
+
+### Protección de ramas (configuración manual)
+
+Después de subir el workflow y obtener su primera ejecución, en las reglas de
+`main` y `dev` seleccionar el status check **Backoffice checks** del workflow
+**CI** como obligatorio antes del merge y exigir pull request. Si la política
+del equipo lo requiere, exigir también que la rama esté actualizada con su base.
+No se modifican reglas remotas desde este repositorio. El check aparecerá en
+GitHub después de ejecutar el workflow por primera vez.
+
 ## Ajustes administrativos de puntos
 
 En **Usuarios → Ajustar puntos**, el staff puede consultar el saldo y los movimientos
