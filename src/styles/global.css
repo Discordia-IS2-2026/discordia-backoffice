@@ -697,6 +697,20 @@ button .staff-spinner {
   font-weight: 600;
 }
 
+/* Stable user-list tracks, independent of the contents of subsequent pages. */
+.staff-users-list { table-layout: fixed; min-width: 820px; }
+.staff-users-col-name { width: 18%; }
+.staff-users-col-role { width: 108px; }
+.staff-users-col-status { width: 108px; }
+.staff-users-col-date { width: 112px; }
+.staff-users-col-actions { width: 240px; }
+.staff-users-truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .staff-users-load-more {
   margin-top: 14px;
 }
@@ -738,7 +752,7 @@ button .staff-spinner {
   white-space: nowrap;
 }
 
-.staff-users-table .staff-users-actions-cell {
+.staff-users-table:not(.staff-users-list) .staff-users-actions-cell {
   width: 1%;
   white-space: nowrap;
 }
@@ -762,24 +776,21 @@ button .staff-spinner {
 }
 
 .staff-users-own-tooltip {
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 4px);
-  right: 0;
+  position: fixed;
   width: 240px;
+  max-width: calc(100vw - 16px);
   padding: 8px 12px;
   border: 1px solid #333742;
   border-radius: 6px;
   background: #171a20;
   color: #f2f3f5;
+  font-size: 0.75rem;
   white-space: normal;
-  z-index: 1;
+  z-index: 10;
+  pointer-events: none;
 }
 
-.staff-users-own-account:hover .staff-users-own-tooltip,
-.staff-users-own-account:focus .staff-users-own-tooltip {
-  display: block;
-}
+.staff-users-own-tooltip[hidden] { display: none; }
 
 .staff-modal-wide {
   max-width: 560px;

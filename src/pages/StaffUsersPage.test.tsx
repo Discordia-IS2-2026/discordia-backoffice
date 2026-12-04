@@ -179,6 +179,48 @@ describe("StaffUsersPage", () => {
     expect(screen.getByText("0 usuarios encontrados")).toBeInTheDocument();
   });
 
+  it("conserva la tabla y el scroll al agregar nombres y correos largos", async () => {
+    const longName = "Nombre muy largo ".repeat(20);
+    const longEmail = `${"correo-muy-largo-".repeat(20)}@test.com`;
+    mockGet
+      .mockResolvedValueOnce({ data: page([userRow("first", { name: "Ana" })], "next") })
+      .mockResolvedValueOnce({ data: page([userRow("long", { name: longName, email: longEmail })]) });
+    render(<StaffUsersPage />);
+    const firstRow = (await screen.findByRole("link", { name: "Ana" })).closest("tr");
+    const table = screen.getByRole("table");
+    const scroll = table.parentElement!;
+    expect(table).toHaveClass("staff-users-list");
+    expect(table.querySelectorAll("colgroup col")).toHaveLength(6);
+    expect(table.querySelector("colgroup col:last-child")).toHaveClass("staff-users-col-actions");
+    scroll.scrollLeft = 200;
+    fireEvent.click(screen.getByRole("button", { name: "Cargar más" }));
+    const name = await screen.findByRole("link", { name: longName.trim() });
+    expect(name).toHaveAttribute("title", longName);
+    expect(name).toHaveClass("staff-users-truncate");
+    expect(screen.getByText(longEmail)).toHaveAttribute("title", longEmail);
+    expect(screen.getByText(longEmail)).toHaveClass("staff-users-truncate");
+    expect(screen.getByRole("table")).toBe(table);
+    expect(screen.getByRole("link", { name: "Ana" }).closest("tr")).toBe(firstRow);
+    expect(scroll.scrollLeft).toBe(200);
+    expect(within(firstRow!).getByRole("button", { name: "Ajustar puntos" })).toBeEnabled();
+  });
+
+  it("muestra el tooltip de cuenta propia fuera del contenedor con scroll", async () => {
+    mockGet.mockResolvedValue({ data: page([userRow("staff-1", { name: "Yo", role: "staff" })]) });
+    render(<StaffUsersPage />);
+    const own = await screen.findByText("Cuenta propia");
+    fireEvent.focus(own);
+    const tooltip = screen.getByRole("tooltip");
+    expect(screen.getByRole("table").parentElement).not.toContainElement(tooltip);
+    expect(own).toHaveAccessibleDescription("No puedes suspender tu propia cuenta ni modificar tus propios puntos");
+    fireEvent.keyDown(own, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    fireEvent.mouseEnter(own);
+    expect(screen.getByRole("tooltip")).toBeVisible();
+    fireEvent.scroll(window);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
   it("muestra el detalle del estado de cada usuario", async () => {
     mockGet.mockResolvedValue({
       data: page([

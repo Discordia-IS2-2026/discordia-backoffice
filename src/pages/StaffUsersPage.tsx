@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import { Link } from "react-router-dom";
 
@@ -34,6 +35,60 @@ interface Filters {
 
 const PAGE_SIZE = 25;
 const dateFormatter = new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" });
+
+function OwnAccountIndicator({ userId }: { userId: string }) {
+  const [position, setPosition] = useState<{ left: number; top: number; below: boolean } | null>(null);
+  const open = (element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    setPosition({
+      left: Math.max(8, Math.min(rect.right - 240, window.innerWidth - 248)),
+      top: rect.top > 100 ? rect.top - 4 : rect.bottom + 4,
+      below: rect.top <= 100,
+    });
+  };
+  const isOpen = position !== null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = () => setPosition(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [isOpen]);
+
+  return (
+    <span
+      className="staff-users-own-account"
+      tabIndex={0}
+      aria-describedby={`own-account-${userId}`}
+      onMouseEnter={(event) => open(event.currentTarget)}
+      onMouseLeave={() => setPosition(null)}
+      onFocus={(event) => open(event.currentTarget)}
+      onBlur={() => setPosition(null)}
+      onKeyDown={(event) => { if (event.key === "Escape") setPosition(null); }}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      </svg>
+      Cuenta propia
+      {createPortal(
+        <span
+          id={`own-account-${userId}`}
+          role="tooltip"
+          className="staff-users-own-tooltip"
+          hidden={!position}
+          style={position ? { left: position.left, top: position.top, transform: position.below ? undefined : "translateY(-100%)" } : undefined}
+        >
+          No puedes suspender tu propia cuenta ni modificar tus propios puntos
+        </span>,
+        document.body,
+      )}
+    </span>
+  );
+}
 
 function errorMessage(caught: unknown): string {
   if (axios.isAxiosError(caught)) {
@@ -367,7 +422,15 @@ export function StaffUsersPage() {
 
         {!isLoading && users.length > 0 && (
           <div className="staff-users-table-scroll">
-            <table aria-busy={isLoadingMore} className="staff-users-table">
+            <table aria-busy={isLoadingMore} className="staff-users-table staff-users-list">
+              <colgroup>
+                <col className="staff-users-col-name" />
+                <col />
+                <col className="staff-users-col-role" />
+                <col className="staff-users-col-status" />
+                <col className="staff-users-col-date" />
+                <col className="staff-users-col-actions" />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Nombre</th>
@@ -383,12 +446,14 @@ export function StaffUsersPage() {
                   <tr key={user.id}>
                     <td title={user.id}>
                       <Link
+                        className="staff-users-truncate"
+                        title={user.name}
                         to={`/staff/users/${encodeURIComponent(user.id)}/dossier`}
                       >
                         {user.name}
                       </Link>
                     </td>
-                    <td>{user.email}</td>
+                    <td><span className="staff-users-truncate" title={user.email}>{user.email}</span></td>
                     <td>
                       <span
                         className={`staff-role ${
@@ -416,34 +481,7 @@ export function StaffUsersPage() {
                     <td className="staff-users-actions-cell">
                       <div className="staff-actions staff-users-actions">
                         {user.id.toLowerCase() === currentStaff?.id.toLowerCase() ? (
-                          <span
-                            className="staff-users-own-account"
-                            tabIndex={0}
-                            aria-describedby={`own-account-${user.id}`}
-                          >
-                            <svg
-                              width="12"
-                              height="12"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              aria-hidden="true"
-                              focusable="false"
-                            >
-                              <rect x="5" y="10" width="14" height="11" rx="2" />
-                              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                            </svg>
-                            Cuenta propia
-                            <span
-                              id={`own-account-${user.id}`}
-                              role="tooltip"
-                              className="staff-users-own-tooltip"
-                            >
-                              No puedes suspender tu propia cuenta ni modificar
-                              tus propios puntos
-                            </span>
-                          </span>
+                          <OwnAccountIndicator userId={user.id} />
                         ) : (
                           <>
                             {canSuspend(user) ? (
