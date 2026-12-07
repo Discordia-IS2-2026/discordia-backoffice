@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/authContext";
+import { Spinner } from "../components/Spinner";
 
 export function StaffLoginPage() {
   const { login } = useAuth();
@@ -46,7 +47,8 @@ export function StaffLoginPage() {
           )}
 
           <button className="primary-button" disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Ingresando..." : "Ingresar"}
+            {isSubmitting && <Spinner />}
+            {isSubmitting ? "Ingresando…" : "Ingresar"}
           </button>
         </form>
       </div>
